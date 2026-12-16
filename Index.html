@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unplumbed</title>
+<meta name="claude:search" content="Unplumbed is an ocean-diving word game where rarer answers sink your diver deeper, with a timer on every question. Play online with a quick match or a private room code, solo, against a bot, pass-and-play, or by challenge code, in Easy, Normal or Hard mode. Ranked dives earn points and divisions on a leaderboard. It has animated dive screens and generated sound.">
+<style>
+:root{--ink:#eafcff;--dim:#9cc4d4;--sun:#ffd166;--coral:#ff7a6b;--mint:#6ef2c4;--glass:rgba(4,24,44,.55)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#04121f;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+#app{position:fixed;left:0;right:0;top:0;height:100%;overflow:hidden}
+canvas#sea{position:absolute;inset:0;width:100%;height:100%}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateX(105%);visibility:hidden;transition:transform .6s cubic-bezier(.7,0,.2,1),visibility 0s .6s}
+.screen.on{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.7,0,.2,1)}
+.screen.gone{transform:translateX(-105%)}
+.col{width:100%;max-width:420px;display:flex;flex-direction:column;gap:11px;margin:auto 0}
+h1{font-size:clamp(40px,13vw,62px);letter-spacing:.06em;text-align:center;text-shadow:0 0 28px rgba(110,242,196,.55),0 4px 0 #063a52}
+h2{font-size:26px;text-align:center}
+p{line-height:1.45;color:var(--dim);text-align:center}
+button:disabled{opacity:.45;cursor:default}
+button{font:inherit;font-weight:800;font-size:18px;color:var(--ink);background:var(--glass);border:1.5px solid rgba(160,230,255,.3);border-radius:18px;padding:14px 16px;cursor:pointer;backdrop-filter:blur(8px);transition:transform .1s}
+button:active{transform:scale(.96)}
+button.go{background:linear-gradient(180deg,#ffe08a,#ffb53d);color:#3b2300;border:0;box-shadow:0 5px 0 #a9661a}
+button small{display:block;font-weight:600;font-size:13px;opacity:.75;margin-top:2px}
+button.quiet{background:none;border:0;color:var(--dim);font-size:15px;padding:8px}
+.card{background:var(--glass);border:1.5px solid rgba(160,230,255,.22);border-radius:22px;padding:16px;backdrop-filter:blur(10px)}
+input{font:inherit;font-size:20px;width:100%;padding:14px 16px;border-radius:16px;border:2px solid rgba(160,230,255,.35);background:rgba(0,16,32,.75);color:var(--ink);outline:none;user-select:text}
+input:focus{border-color:var(--mint)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.hud{display:flex;justify-content:space-between;font-weight:800;color:var(--dim);font-size:14px}
+#mute{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:5;font-size:13px;padding:7px 11px;border-radius:30px}
+#home{padding-bottom:calc(env(safe-area-inset-bottom) + 52px)}#home button{padding-top:11px;padding-bottom:11px}#home .col{gap:9px}
+.shake{animation:shake .5s}
+@keyframes shake{10%,90%{transform:translateX(-4px)}20%,80%{transform:translateX(8px) rotate(.6deg)}30%,50%,70%{transform:translateX(-14px) rotate(-1deg)}40%,60%{transform:translateX(14px) rotate(1deg)}}
+#flash{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 24px var(--coral);opacity:0;transition:opacity .35s;z-index:4}
+#flash.on{opacity:.85;transition:none}
+#ring{width:92px;height:92px;align-self:center;position:relative}
+#ring svg{transform:rotate(-90deg)}
+#secs{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:900}
+#prompt{font-size:clamp(22px,7vw,30px);font-weight:900;text-align:center;line-height:1.2;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}}
+#msg{min-height:44px;text-align:center;font-weight:700;color:var(--coral)}
+#dive{padding:0;justify-content:flex-end}
+#result{width:100%;max-width:460px;max-height:58%;overflow-y:auto;margin:0 0 calc(env(safe-area-inset-bottom) + 44px);padding:0 12px;transform:translateY(130%);transition:transform .55s cubic-bezier(.2,1.2,.3,1)}
+#result.up{transform:none}
+.tag{display:inline-block;font-weight:900;font-size:13px;padding:3px 10px;border-radius:20px;color:#04121f;white-space:nowrap}
+.line{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(160,230,255,.14);font-weight:700}
+.line .who{flex:1;min-width:0;overflow-wrap:anywhere}
+.line b{white-space:nowrap}
+.big{font-size:42px;font-weight:900;text-align:center;color:var(--sun)}
+.hide{display:none!important}
+#splash{position:absolute;inset:0;z-index:20;overflow:hidden;background:#04121f;transition:transform .7s cubic-bezier(.7,0,.25,1)}
+#splash.out{transform:translateY(-102%);pointer-events:none}
+#splash canvas{position:absolute;inset:0;width:100%;height:100%}
+.studio{position:absolute;left:0;right:0;top:44%;text-align:center;font-weight:900;line-height:1.08}
+.studio div{display:flex;justify-content:center;font-size:clamp(46px,16vw,84px);text-shadow:0 5px 0 #063a52,0 0 24px rgba(110,242,196,.5)}
+.studio div.small{font-size:clamp(24px,8vw,40px);color:#ffd166;letter-spacing:.2em}
+.studio span{display:inline-block;opacity:0;animation:rise .7s cubic-bezier(.2,1.6,.4,1) forwards,bob 1.6s ease-in-out infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(120px) scale(.3) rotate(-30deg)}100%{opacity:1;transform:none}}
+@keyframes bob{50%{translate:0 -6px}}
+#skiphint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-size:13px}
+@media (prefers-reduced-motion:reduce){.studio span{opacity:1}.screen,#result{transition-duration:.01s}.shake,#prompt{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="sea"></canvas>
+<div id="splash" role="button" aria-label="Riggo and Diesel Games. Tap to skip.">
+  <canvas id="fx"></canvas>
+  <div class="studio"></div>
+  <p id="skiphint">Tap to skip</p>
+</div>
+
+<section class="screen on" id="home"><div class="col">
+  <h1>UNPLUMBED</h1>
+  <p>Say what nobody else would. The rarer your answer, the deeper you sink.</p>
+  <div style="height:min(10vh,96px)"></div>
+  <button class="go" data-act="online">Play online<small>Quick match, or a room code</small></button>
+  <button data-act="ranked">Ranked<small id="rankline">Climb the divisions</small></button>
+  <button data-act="solo">Play solo<small>5 questions, three difficulty modes</small></button>
+  <button data-go="botpick">Play against a bot<small>Race it to the bottom</small></button>
+  <button data-go="friends">Same phone<small>Pass it around, or send a challenge code</small></button>
+  <div class="row"><button class="quiet" data-act="board">Leaderboard</button><button class="quiet" data-go="how">How to play</button></div>
+</div></section>
+
+<section class="screen" id="online"><div class="col">
+  <h2>Play online</h2>
+  <input id="oname" maxlength="12" placeholder="Your name" autocomplete="off">
+  <button class="go" data-act="quick">Quick match<small>Play whoever is waiting</small></button>
+  <button data-act="make">Make a private room<small>You get a code for your friends</small></button>
+  <div class="row"><input id="jcode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" autocorrect="off"><button data-act="join">Join</button></div>
+  <p id="netmsg" aria-live="polite" style="color:var(--sun)"></p>
+  <button class="quiet" data-go="home">Back</button>
+</div></section>
+
+<section class="screen" id="lobby"><div class="col">
+  <h2 id="ltitle"></h2>
+  <div class="big" id="lcode" style="letter-spacing:.2em;user-select:text"></div>
+  <div class="card" id="llist"></div>
+  <p id="lmsg" aria-live="polite"></p>
+  <button class="go" data-act="lstart" id="lstart">Start game</button>
+  <button data-go="botpick" id="lbot" class="hide">Play a bot instead</button>
+  <button class="quiet" data-act="online">Leave</button>
+</div></section>
+
+<section class="screen" id="wait"><div class="col">
+  <h2>Locked in</h2>
+  <p id="waiton" aria-live="polite"></p>
+  <button class="quiet" data-act="home">Leave match</button>
+</div></section>
+
+<section class="screen" id="ranked"><div class="col">
+  <h2>Ranked dive</h2>
+  <div class="card" style="text-align:center"><div class="big" id="div"></div><p id="rp"></p></div>
+  <p>Normal rules, no hints. Beat your division's target depth to gain points. Fall short and you lose some. Leaving a ranked dive costs 25.</p>
+  <input id="rname" maxlength="14" placeholder="Your leaderboard name" autocomplete="off">
+  <p style="font-size:13px">Your name and score can be seen by others who open this game.</p>
+  <button class="go" data-act="rankgo">Start ranked dive</button>
+  <button data-act="board">Leaderboard</button>
+  <button class="quiet" data-go="home">Back</button>
+</div></section>
+
+<section class="screen" id="board"><div class="col">
+  <h2>Leaderboard</h2>
+  <p id="scope"></p>
+  <div class="card" id="rows"></div>
+  <button class="quiet" data-go="home">Back</button>
+</div></section>
+
+<section class="screen" id="mode"><div class="col">
+  <h2>How hard?</h2>
+  <button data-diff="easy"><span style="color:#6ef2c4">EASY &#9679;&#9675;&#9675;</span><small>35 seconds. Easier questions. Obvious answers count. Hints.</small><small id="best-easy"></small></button>
+  <button data-diff="normal"><span style="color:#ffd166">NORMAL &#9679;&#9679;&#9675;</span><small>25 seconds. Obvious answers are banned.</small><small id="best-normal"></small></button>
+  <button data-diff="hard"><span style="color:#ff7a6b">HARD &#9679;&#9679;&#9679;</span><small>15 seconds. Tough questions. Only rare and niche answers count.</small><small id="best-hard"></small></button>
+  <button class="quiet" data-act="modeback">Back</button>
+</div></section>
+
+<section class="screen" id="botpick"><div class="col">
+  <h2>Pick your rival</h2>
+  <button data-bot="0">Minnow<small>Easy. Loves the obvious stuff.</small></button>
+  <button data-bot="1">Moray<small>Medium. Has read a few books.</small></button>
+  <button data-bot="2">Leviathan<small>Hard. Knows every tiny island.</small></button>
+  <button class="quiet" data-go="home">Back</button>
+</div></section>
+
+<section class="screen" id="friends"><div class="col">
+  <h2>Same phone</h2>
+  <p>Take turns in secret, then watch everyone dive together.</p>
+  <div class="row"><input id="n1" maxlength="10" placeholder="Player 1"><input id="n2" maxlength="10" placeholder="Player 2"></div>
+  <div class="row"><input id="n3" maxlength="10" placeholder="Player 3"><input id="n4" maxlength="10" placeholder="Player 4"></div>
+  <button class="go" data-act="pass">Start</button>
+  <h2 style="margin-top:8px">Far apart</h2>
+  <p>Finish a solo dive to get a code. A friend pastes it here and races your run.</p>
+  <input id="code" placeholder="Paste a challenge code" autocapitalize="characters" autocomplete="off">
+  <button data-act="code">Race this code</button>
+  <p id="codemsg" style="color:var(--coral)"></p>
+  <button class="quiet" data-go="home">Back</button>
+</div></section>
+
+<section class="screen" id="how"><div class="col">
+  <h2>How to play</h2>
+  <div class="card" style="line-height:1.6">
+    You get a question and a timer. Type one answer.<br><br>
+    Wrong or banned answers shake the screen. Try again while the clock runs.<br><br>
+    <b>Easy:</b> 35 s, nothing banned, hints.<br><b>Normal:</b> 25 s, obvious answers banned.<br><b>Hard:</b> 15 s, only rare and niche answers count.<br><br>
+    <span class="tag" style="background:#cfe3ec">COMMON</span> about 150 m<br>
+    <span class="tag" style="background:#6ef2c4">UNCOMMON</span> about 400 m<br>
+    <span class="tag" style="background:#ffd166">RARE</span> about 700 m<br>
+    <span class="tag" style="background:#ff8fe0">NICHE</span> about 1,100 m<br><br>
+    Against others, matching someone's answer cuts both depths in half.
+  </div>
+  <button class="go" data-go="home">Got it</button>
+</div></section>
+
+<section class="screen" id="hand"><div class="col">
+  <h2 id="handname"></h2>
+  <p>Take the phone. No peeking from everyone else. The clock starts when you tap.</p>
+  <button class="go" data-act="ready">I'm ready</button>
+</div></section>
+
+<section class="screen" id="ask"><div class="col" style="margin:0 0 auto">
+  <div class="hud"><span id="rnd"></span><span id="who"></span><span id="depth"></span></div>
+  <div id="ring"><svg width="92" height="92"><circle cx="46" cy="46" r="40" fill="rgba(0,16,32,.6)" stroke="rgba(160,230,255,.18)" stroke-width="8"/><circle id="arc" cx="46" cy="46" r="40" fill="none" stroke="#6ef2c4" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.3"/></svg><div id="secs">25</div></div>
+  <div id="prompt"></div>
+  <form id="form" class="col" style="margin:0">
+    <input id="ans" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type your answer">
+    <button class="go" type="submit">Dive</button>
+  </form>
+  <div id="msg" aria-live="polite"></div>
+  <button id="hint" data-act="hint">Give me a hint</button>
+  <button class="quiet" data-act="skip">I've got nothing</button>
+</div></section>
+
+<section class="screen" id="dive"><div id="result"><div class="card" id="rbox"></div></div></section>
+
+<section class="screen" id="end"><div class="col" id="endbox"></div></section>
+
+<div id="flash"></div>
+<button id="mute" data-act="mute">Sound on</button>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const TIERS=[null,{n:"COMMON",c:"#cfe3ec",m:150},{n:"UNCOMMON",c:"#6ef2c4",m:390},{n:"RARE",c:"#ffd166",m:700},{n:"NICHE",c:"#ff8fe0",m:1100}];
+
+/* ---------- answer charts ---------- */
+// Country~alias:Capital~alias ; groups are common | uncommon | rare | niche
+const WORLD={
+f:["Egypt:Cairo;South Africa:Pretoria~Cape Town~Bloemfontein;Nigeria:Abuja;Kenya:Nairobi","Morocco:Rabat;Ethiopia:Addis Ababa;Ghana:Accra;Madagascar:Antananarivo;Somalia:Mogadishu;Sudan:Khartoum;Libya:Tripoli;Algeria:Algiers","Tanzania:Dodoma;Uganda:Kampala;Zimbabwe:Harare;Zambia:Lusaka;Senegal:Dakar;Tunisia:Tunis;Angola:Luanda;Cameroon:Yaounde;Chad:N'Djamena;Mali:Bamako;Niger:Niamey;Rwanda:Kigali;Namibia:Windhoek;Mozambique:Maputo;Democratic Republic of the Congo~DRC~DR Congo~Congo Kinshasa:Kinshasa;Ivory Coast~Cote d'Ivoire:Yamoussoukro~Abidjan","Botswana:Gaborone;Benin:Porto-Novo;Burkina Faso:Ouagadougou;Burundi:Gitega~Bujumbura;Cape Verde~Cabo Verde:Praia;Central African Republic~CAR:Bangui;Comoros:Moroni;Republic of the Congo~Congo~Congo Brazzaville:Brazzaville;Djibouti:Djibouti City~Djibouti;Equatorial Guinea:Malabo~Ciudad de la Paz;Eritrea:Asmara;Eswatini~Swaziland:Mbabane~Lobamba;Gabon:Libreville;Gambia:Banjul;Guinea:Conakry;Guinea-Bissau:Bissau;Lesotho:Maseru;Liberia:Monrovia;Malawi:Lilongwe;Mauritania:Nouakchott;Mauritius:Port Louis;Sao Tome and Principe:Sao Tome;Seychelles:Victoria;Sierra Leone:Freetown;South Sudan:Juba;Togo:Lome"],
+e:["France:Paris;United Kingdom~UK~England~Britain~Great Britain~Scotland~Wales:London;Germany:Berlin;Italy:Rome;Spain:Madrid;Russia:Moscow","Greece:Athens;Ireland:Dublin;Portugal:Lisbon;Netherlands~Holland:Amsterdam;Sweden:Stockholm;Norway:Oslo;Switzerland:Bern;Poland:Warsaw;Ukraine:Kyiv~Kiev;Austria:Vienna","Belgium:Brussels;Denmark:Copenhagen;Finland:Helsinki;Iceland:Reykjavik;Croatia:Zagreb;Czechia~Czech Republic:Prague;Hungary:Budapest;Romania:Bucharest;Serbia:Belgrade;Monaco:Monaco;Vatican City~Vatican:Vatican City","Albania:Tirana;Andorra:Andorra la Vella;Belarus:Minsk;Bosnia and Herzegovina~Bosnia:Sarajevo;Bulgaria:Sofia;Estonia:Tallinn;Kosovo:Pristina;Latvia:Riga;Liechtenstein:Vaduz;Lithuania:Vilnius;Luxembourg:Luxembourg City~Luxembourg;Malta:Valletta;Moldova:Chisinau;Montenegro:Podgorica;North Macedonia~Macedonia:Skopje;San Marino:San Marino;Slovakia:Bratislava;Slovenia:Ljubljana"],
+a:["China:Beijing;Japan:Tokyo;India:New Delhi~Delhi","South Korea~Korea:Seoul;North Korea:Pyongyang;Thailand:Bangkok;Vietnam:Hanoi;Philippines:Manila;Indonesia:Jakarta;Pakistan:Islamabad;Iran:Tehran;Iraq:Baghdad;Israel:Jerusalem;Saudi Arabia:Riyadh;Turkey~Turkiye:Ankara","Afghanistan:Kabul;Bangladesh:Dhaka;Cambodia:Phnom Penh;Jordan:Amman;Lebanon:Beirut;Malaysia:Kuala Lumpur;Mongolia:Ulaanbaatar~Ulan Bator;Nepal:Kathmandu;Singapore:Singapore;Sri Lanka:Colombo~Kotte~Sri Jayawardenepura Kotte;Syria:Damascus;Taiwan:Taipei;United Arab Emirates~UAE:Abu Dhabi;Qatar:Doha","Armenia:Yerevan;Azerbaijan:Baku;Bahrain:Manama;Bhutan:Thimphu;Brunei:Bandar Seri Begawan;Cyprus:Nicosia;Georgia:Tbilisi;Kazakhstan:Astana;Kuwait:Kuwait City;Kyrgyzstan:Bishkek;Laos:Vientiane;Maldives:Male;Myanmar~Burma:Naypyidaw;Oman:Muscat;Palestine:Ramallah~East Jerusalem;Tajikistan:Dushanbe;Timor-Leste~East Timor:Dili;Turkmenistan:Ashgabat;Uzbekistan:Tashkent;Yemen:Sanaa"],
+n:["United States~USA~US~America~United States of America:Washington DC~Washington;Canada:Ottawa;Mexico:Mexico City","Cuba:Havana;Jamaica:Kingston;Panama:Panama City;Costa Rica:San Jose;Guatemala:Guatemala City","Bahamas:Nassau;Haiti:Port-au-Prince;Dominican Republic:Santo Domingo;Honduras:Tegucigalpa;Nicaragua:Managua;El Salvador:San Salvador;Barbados:Bridgetown;Belize:Belmopan;Trinidad and Tobago~Trinidad:Port of Spain","Antigua and Barbuda~Antigua:Saint John's;Dominica:Roseau;Grenada:Saint George's;Saint Kitts and Nevis~Saint Kitts:Basseterre;Saint Lucia:Castries;Saint Vincent and the Grenadines~Saint Vincent:Kingstown"],
+s:["Brazil:Brasilia","Argentina:Buenos Aires;Colombia:Bogota;Peru:Lima;Chile:Santiago","Venezuela:Caracas;Ecuador:Quito;Bolivia:Sucre~La Paz","Uruguay:Montevideo;Paraguay:Asuncion;Guyana:Georgetown;Suriname:Paramaribo"],
+o:["Australia:Canberra","New Zealand:Wellington;Fiji:Suva","Papua New Guinea:Port Moresby;Samoa:Apia","Kiribati:Tarawa~South Tarawa;Marshall Islands:Majuro;Micronesia:Palikir;Nauru:Yaren;Palau:Ngerulmud;Solomon Islands:Honiara;Tonga:Nukualofa;Tuvalu:Funafuti;Vanuatu:Port Vila"]};
+
+const STATES=["California:Sacramento;Texas:Austin;New York:Albany;Florida:Tallahassee","Alaska:Juneau;Hawaii:Honolulu;Ohio:Columbus;Arizona:Phoenix;Colorado:Denver;Georgia:Atlanta;Washington:Olympia;Illinois:Springfield;Michigan:Lansing;Nevada:Carson City","Oregon:Salem;Virginia:Richmond;Pennsylvania:Harrisburg;Massachusetts:Boston;North Carolina:Raleigh;New Jersey:Trenton;Tennessee:Nashville;Utah:Salt Lake City;Alabama:Montgomery;Louisiana:Baton Rouge;Kentucky:Frankfort","Montana:Helena;Maine:Augusta;Minnesota:Saint Paul;Indiana:Indianapolis;Missouri:Jefferson City;Wisconsin:Madison;Kansas:Topeka;Oklahoma:Oklahoma City;Wyoming:Cheyenne;South Carolina:Columbia;Mississippi:Jackson;Maryland:Annapolis;Connecticut:Hartford;New Mexico:Santa Fe","Idaho:Boise;Iowa:Des Moines;Nebraska:Lincoln;Arkansas:Little Rock;Delaware:Dover;Vermont:Montpelier;New Hampshire:Concord;Rhode Island:Providence;West Virginia:Charleston;North Dakota:Bismarck;South Dakota:Pierre"];
+
+const ELEMENTS=["Oxygen;Hydrogen;Carbon;Gold","Helium;Nitrogen;Silver;Iron;Sodium;Copper;Calcium","Neon;Lithium;Potassium;Chlorine;Aluminium~Aluminum;Magnesium;Uranium;Zinc;Lead;Mercury;Sulfur~Sulphur;Silicon;Phosphorus;Tin;Fluorine;Platinum","Beryllium;Boron;Argon;Titanium;Nickel;Cobalt;Arsenic;Krypton;Xenon;Iodine;Radon;Radium;Plutonium;Tungsten;Manganese;Chromium;Barium","Scandium;Vanadium;Gallium;Germanium;Selenium;Bromine;Rubidium;Strontium;Yttrium;Zirconium;Niobium;Molybdenum;Technetium;Ruthenium;Rhodium;Palladium;Cadmium;Indium;Antimony;Tellurium;Caesium~Cesium;Lanthanum;Cerium;Praseodymium;Neodymium;Promethium;Samarium;Europium;Gadolinium;Terbium;Dysprosium;Holmium;Erbium;Thulium;Ytterbium;Lutetium;Hafnium;Tantalum;Rhenium;Osmium;Iridium;Thallium;Bismuth;Polonium;Astatine;Francium;Actinium;Thorium;Protactinium;Neptunium;Americium;Curium;Berkelium;Californium;Einsteinium;Fermium;Mendelevium;Nobelium;Lawrencium;Rutherfordium;Dubnium;Seaborgium;Bohrium;Hassium;Meitnerium;Darmstadtium;Roentgenium;Copernicium;Nihonium;Flerovium;Moscovium;Livermorium;Tennessine;Oganesson"];
+
+const STARS=["Orion;Ursa Major~Great Bear;Ursa Minor~Little Bear","Leo;Scorpius~Scorpio;Gemini;Taurus;Cancer;Aries","Virgo;Libra;Sagittarius;Capricornus~Capricorn;Aquarius;Pisces;Cassiopeia;Andromeda;Pegasus","Draco;Cygnus;Lyra;Perseus;Hercules;Canis Major;Canis Minor;Centaurus;Crux~Southern Cross;Cepheus;Phoenix;Hydra;Aquila","Antlia;Apus;Ara;Auriga;Bootes;Caelum;Camelopardalis;Canes Venatici;Carina;Cetus;Chamaeleon;Circinus;Columba;Coma Berenices;Corona Australis;Corona Borealis;Corvus;Crater;Delphinus;Dorado;Equuleus;Eridanus;Fornax;Grus;Horologium;Hydrus;Indus;Lacerta;Leo Minor;Lepus;Lupus;Lynx;Mensa;Microscopium;Monoceros;Musca;Norma;Octans;Ophiuchus;Pavo;Pictor;Piscis Austrinus;Puppis;Pyxis;Reticulum;Sagitta;Sculptor;Scutum;Serpens;Sextans;Telescopium;Triangulum;Triangulum Australe;Tucana;Vela;Volans;Vulpecula"];
+
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/\bst\b\.?/g,"saint").replace(/[^a-z ]+/g," ").replace(/\bthe\b/g," ").replace(/\s+/g,"");
+function item(spec,tier){const a=spec.split("~");return{name:a[0],tier,keys:a.map(norm)}}
+const countries=[],capitals=[];
+for(const r in WORLD)WORLD[r].forEach((g,t)=>g.split(";").forEach(e=>{const[c,k]=e.split(":");const C=item(c,t+1);C.r=r;countries.push(C);capitals.push(item(k,t+1))}));
+const states=[],scaps=[];
+STATES.forEach((g,t)=>g.split(";").forEach(e=>{const[s,k]=e.split(":");states.push(item(s,t));scaps.push(item(k,t||1))}));
+const tiered=groups=>groups.flatMap((g,t)=>g.split(";").map(e=>item(e,t)));
+const LAND="Afghanistan;Andorra;Armenia;Austria;Azerbaijan;Belarus;Bhutan;Bolivia;Botswana;Burkina Faso;Burundi;Central African Republic;Chad;Czechia;Eswatini;Ethiopia;Hungary;Kazakhstan;Kosovo;Kyrgyzstan;Laos;Lesotho;Liechtenstein;Luxembourg;Malawi;Mali;Moldova;Mongolia;Nepal;Niger;North Macedonia;Paraguay;Rwanda;San Marino;Serbia;Slovakia;South Sudan;Switzerland;Tajikistan;Turkmenistan;Uganda;Uzbekistan;Vatican City;Zambia;Zimbabwe".split(";");
+
+// q(question, list, banned-as-too-obvious)
+function q(text,list,ban){const b=(ban||"").split(";").map(norm);return{text,list:list.map(x=>({...x,tier:x.keys.some(k=>b.includes(k))?0:(x.tier||1)}))}}
+const by=r=>countries.filter(c=>c.r===r);
+const QS=[
+ q("Name a country",countries,"United States;United Kingdom;Canada;France;China;Japan;Mexico;Germany;Italy;Brazil;Australia;India;Russia;Spain"),
+ q("Name a US state",states),
+ q("Name a chemical element",tiered(ELEMENTS)),
+ q("Name a country in Africa",by("f"),"Egypt;South Africa;Nigeria;Kenya"),
+ q("Name a country in Europe",by("e").concat(countries.filter(c=>["Cyprus","Turkey"].includes(c.name))),"France;United Kingdom;Germany;Italy;Spain"),
+ q("Name a country in Asia",by("a").concat(countries.filter(c=>c.name==="Russia")),"China;Japan;India"),
+ q("Name a capital city of a country",capitals,"Paris;London;Washington DC;Tokyo;Rome;Berlin;Beijing;Madrid;Moscow"),
+ q("Name a US state capital",scaps,"Austin;Boston;Atlanta;Denver"),
+ q("Name a country in South America",by("s"),"Brazil;Argentina"),
+ q("Name a country in North America or the Caribbean",by("n"),"United States;Canada;Mexico"),
+ q("Name a country in Oceania",by("o"),"Australia;New Zealand"),
+ q("Name a country with no coastline",countries.filter(c=>LAND.includes(c.name)),"Switzerland"),
+ q("Name a constellation",tiered(STARS))
+];
+const EVERY=new Set(QS.flatMap(x=>x.list.flatMap(i=>i.keys)));
+
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
+function find(qi,raw){
+  const k=norm(raw),list=QS[qi].list;if(!k)return null;
+  const exact=list.find(i=>i.keys.includes(k));if(exact)return exact;
+  if(EVERY.has(k)||k.length<5)return null;           // a real word from another chart is not a typo
+  const max=k.length>=10?2:1;
+  const near=list.filter(i=>i.keys.some(x=>x.length>3&&lev(k,x)<=max));
+  return near.length===1?near[0]:null;
+}
+const metres=it=>{let h=0;for(const c of it.name)h=(h*31+c.charCodeAt(0))%97;return TIERS[it.tier].m+h-48};
+
+/* ---------- difficulty ---------- */
+// qs: which questions can appear (index into QS)
+const DIFF={
+  easy:{name:"EASY",time:35,prefix:"UPE",qs:[0,1,2,4,5,9],tier:t=>t||1},
+  normal:{name:"NORMAL",time:25,prefix:"UP",qs:[...QS.keys()],tier:t=>t},
+  hard:{name:"HARD",time:15,prefix:"UPH",qs:[3,5,6,7,8,10,11,12],tier:t=>t<3?0:t}
+};
+const rules=()=>DIFF[G.diff];
+const graded=it=>({...it,tier:rules().tier(it.tier)});
+const bestKey=d=>"unplumbed-best"+(d==="normal"?"":"-"+d);
+const readBest=d=>{try{return+localStorage.getItem(bestKey(d))||0}catch(e){return 0}};
+
+/* ---------- sound (all generated here) ---------- */
+let AC,master,muted=false,musicOn=false;
+function audio(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:1;master.connect(AC.destination)}catch(e){return}}
+  if(AC.state==="suspended")AC.resume();
+  if(!musicOn){musicOn=true;const seq=[0,7,3,10,5,12,7,2];let i=0;
+    setInterval(()=>{if(muted||document.hidden)return;const n=seq[i++%seq.length];tone(110*2**(n/12),2.6,"sine",.05);if(i%2)tone(440*2**(n/12),1.4,"triangle",.012,.6)},1300)}
+}
+function tone(f,d,type,vol,delay=0,slide){
+  if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.15,d/4));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05);
+}
+const sfx={bad(){tone(180,.3,"sawtooth",.12,0,70)},good(t){[0,4,7,12,16].slice(0,t+1).forEach((n,i)=>tone(523*2**(n/12),.45,"triangle",.14,i*.09))},tick(){tone(900,.07,"square",.04)},sink(){tone(620,2.4,"sine",.1,0,90)},bubble(){tone(300+Math.random()*500,.12,"sine",.05,0,1400)}};
+
+/* ---------- screens ---------- */
+let cur="home";
+function show(id){
+  if(id===cur)return;
+  const old=$("#"+cur),next=$("#"+id);
+  old.classList.remove("on");old.classList.add("gone");
+  next.style.transition="none";next.classList.remove("gone");void next.offsetWidth;next.style.transition="";
+  next.classList.add("on");next.scrollTop=0;cur=id;
+}
+function fit(){const v=window.visualViewport,a=$("#app");if(v){a.style.height=v.height+"px";a.style.top=v.offsetTop+"px"}resize()}
+
+/* ---------- game ---------- */
+let G=null,timer=0,deadline=0,lastSec=0,locked=true;
+const COLORS=["#ffd166","#ff7a6b","#6ef2c4","#b79cff"];
+const player=(name,i,extra)=>({name,color:COLORS[i],total:0,log:[],...extra});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function start(mode,opt={}){
+  let players;
+  if(mode==="solo"||mode==="ranked")players=[player("You",0)];
+  if(mode==="bot")players=[player("You",0),player(["Minnow","Moray","Leviathan"][opt.level],1,{bot:opt.level})];
+  if(mode==="pass"){const names=[1,2,3,4].map(i=>$("#n"+i).value.trim());players=names.map((n,i)=>n||(i<2?"Player "+(i+1):"")).filter(Boolean).map((n,i)=>player(n,i))}
+  if(mode==="code")players=[player("You",0),player("Friend",1,{ghost:opt.depths})];
+  const diff=opt.diff||"normal";
+  G={mode,diff,level:opt.level,players,qs:opt.qs||shuffle([...DIFF[diff].qs]).slice(0,5),round:0,turn:0,answers:[]};
+  nextTurn();
+}
+const humans=()=>G.players.filter(p=>p.bot===undefined&&!p.ghost&&!p.remote);
+function nextTurn(){
+  const p=humans()[G.turn];
+  if(G.mode==="pass"){$("#handname").textContent=p.name+", you're up";$("#handname").style.color=p.color;show("hand")}
+  else ask();
+}
+function ask(){
+  const p=humans()[G.turn];
+  $("#rnd").textContent=rules().name+" · "+(G.round+1)+" of "+G.qs.length;
+  $("#hint").classList.toggle("hide",G.diff!=="easy");
+  $("#who").textContent=G.mode==="pass"?p.name:"";
+  $("#depth").textContent=p.total.toLocaleString()+" m";
+  const pr=$("#prompt");pr.textContent=QS[G.qs[G.round]].text;pr.style.animation="none";void pr.offsetWidth;pr.style.animation="";
+  $("#ans").value="";$("#msg").textContent="";
+  show("ask");locked=false;lastSec=26;deadline=performance.now()+rules().time*1000;
+  clearInterval(timer);timer=setInterval(tick,100);tick();
+  $("#ans").focus({preventScroll:true});$("#app").scrollTop=0;
+}
+function tick(){
+  const total=rules().time,left=Math.max(0,(deadline-performance.now())/1000),s=Math.ceil(left);
+  $("#secs").textContent=s;
+  $("#arc").style.strokeDashoffset=251.3*(1-left/total);
+  $("#arc").style.stroke=left<=7?"#ff7a6b":"#6ef2c4";
+  if(s!==lastSec){lastSec=s;if(s<=5&&s>0)sfx.tick()}
+  if(left<=0)finishTurn(null);
+}
+function reject(text){
+  $("#msg").textContent=text;sfx.bad();navigator.vibrate&&navigator.vibrate(120);
+  const a=$("#app"),f=$("#flash");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");
+  f.classList.add("on");setTimeout(()=>f.classList.remove("on"),120);
+  $("#ans").select();
+}
+function submit(){
+  if(locked)return;
+  const raw=$("#ans").value.trim();if(!raw)return reject("Type something first.");
+  const found=find(G.qs[G.round],raw),it=found&&graded(found);
+  if(!it)return reject("“"+raw+"” isn't on the chart for this one. Try again!");
+  if(it.tier===0)return reject(it.name+(found.tier>0?"? Too common for Hard mode!":"? Way too obvious. Go deeper!"));
+  sfx.good(it.tier);finishTurn(it);
+}
+function finishTurn(it){
+  if(locked)return;locked=true;clearInterval(timer);$("#ans").blur();
+  if(G.mode==="online")return onlineAnswered(it);
+  G.answers.push(it);G.turn++;
+  if(G.turn<humans().length)return nextTurn();
+  resolveRound();
+}
+const WEIGHTS=[[.55,.28,.1,.02],[.2,.35,.28,.12],[.04,.14,.34,.45]];
+function botPick(level){
+  let x=Math.random(),t=0;
+  for(const w of WEIGHTS[level]){t++;if((x-=w)<0){
+    if(G.diff==="hard"&&t<3){if(Math.random()<.5)return null;t=3}
+    const pool=QS[G.qs[G.round]].list.map(graded).filter(i=>i.tier===t);
+    return pool.length?pool[Math.random()*pool.length|0]:null}}
+  return null;
+}
+function resolveRound(){
+  let h=0;
+  const res=G.players.map(p=>{
+    if(p.ghost)return{p,ghost:true,m:p.ghost[G.round],tier:tierOfDepth(p.ghost[G.round])};
+    const it=p.bot!==undefined?botPick(p.bot):G.answers[h++];
+    return{p,it,tier:it?it.tier:0,m:it?metres(it):0};
+  });
+  scoreRound(res);
+}
+function scoreRound(res){
+  res.forEach(r=>r.same=!!r.it&&res.some(o=>o!==r&&o.it&&o.it.name===r.it.name));
+  res.forEach(r=>{const raw=r.m;if(r.same)r.m=Math.round(r.m/2);r.from=r.p.total;r.p.total+=r.m;r.p.log.push({m:r.m,raw,name:r.it?r.it.name:null,tier:r.tier})});
+  startDive(res);
+}
+const tierOfDepth=m=>m<=0?0:m<270?1:m<540?2:m<900?3:4;
+const tag=t=>t?`<span class="tag" style="background:${TIERS[t].c}">${TIERS[t].n}</span>`:`<span class="tag" style="background:#ff7a6b">NO ANSWER</span>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function resultCard(res){
+  const used=new Set(res.map(r=>r.it&&r.it.name));
+  const ideas=shuffle(QS[G.qs[G.round]].list.filter(i=>i.tier===4&&!used.has(i.name))).slice(0,3).map(i=>i.name);
+  const solo=res.length===1,r0=res[0];
+  let h=solo?`<div style="text-align:center">${tag(r0.tier)}<div class="big">+${r0.m.toLocaleString()} m</div><h2>${r0.it?esc(r0.it.name):"Out of air"}</h2><p>Total depth ${r0.p.total.toLocaleString()} m, ${zone(r0.p.total)}</p></div>`
+   :res.map(r=>`<div class="line"><span class="who" style="color:${r.p.color}">${esc(r.p.name)}<br><small style="color:var(--ink)">${r.ghost?"their saved run":r.left?"left the game":r.it?esc(r.it.name):"nothing"}${r.same?" (matched: half)":""}</small></span>${tag(r.tier)}<b>+${r.m.toLocaleString()} m</b></div>`).join("");
+  if(ideas.length)h+=`<p style="margin:10px 0">Niche picks: ${ideas.map(esc).join(", ")}</p>`;
+  h+=`<button class="go" data-act="next" style="width:100%">${G.round+1<G.qs.length?"Next question":"See results"}</button>`;
+  $("#rbox").innerHTML=h;
+}
+function next(){
+  dive=null;if(N)N.auto=0;$("#result").classList.remove("up");
+  G.round++;G.turn=0;G.answers=[];
+  if(G.round<G.qs.length)nextTurn();else finishGame();
+}
+const zone=m=>m<800?"the Sunny Shallows":m<1800?"the Twilight Drift":m<3000?"the Midnight Water":m<4200?"the Abyss":"the Unplumbed Deep";
+
+function finishGame(){
+  const rank=[...G.players].sort((a,b)=>b.total-a.total),me_=G.players[0];
+  const record=G.mode!=="pass"&&me_.total>readBest(G.diff);
+  if(record){try{localStorage.setItem(bestKey(G.diff),me_.total)}catch(e){}}
+  const tie=rank.length>1&&rank[0].total===rank[1].total;
+  const title=G.players.length===1?"You reached":tie?"It's a tie!":rank[0].name==="You"?"You win!":rank[0].name+" wins!";
+  const ranked=G.mode==="ranked"?settle(me_.total):null;
+  let h=`<p style="font-weight:900">${ranked?"RANKED":rules().name+" MODE"}</p><h2>${esc(title)}</h2><div class="big" id="count">0 m</div><p>Down in ${zone(rank[0].total)}${record?". New personal best!":""}</p><div class="card">`;
+  if(rank.length>1)h+=rank.map((p,i)=>`<div class="line"><span class="who" style="color:${p.color}">${i+1}. ${esc(p.name)}</span><b>${p.total.toLocaleString()} m</b></div>`).join("");
+  else h+=me_.log.map((l,i)=>`<div class="line"><span class="who">${l.name?esc(l.name):"No answer"}<br><small style="color:var(--dim)">${QS[G.qs[i]].text}</small></span>${tag(l.tier)}<b>${l.m.toLocaleString()} m</b></div>`).join("");
+  h+=`</div>`;
+  if(ranked)h+=`<div class="card" style="text-align:center"><div class="big" style="color:${ranked.change<0?"var(--coral)":"var(--mint)"}">${ranked.change>0?"+":""}${ranked.change} points</div><p>${ranked.moved||ranked.after[0]+" · "+me.rp+" points"}</p></div><button data-act="board">Leaderboard</button>`;
+  if(G.mode!=="pass"&&G.mode!=="online"){const code=rules().prefix+"-"+G.qs.map((qi,i)=>qi.toString(36)+"."+me_.log[i].raw.toString(36)).join("-").toUpperCase();
+    h+=`<p>Send a friend this code to race your run:</p><input id="mycode" readonly value="${code}"><button data-act="copy">Copy challenge code</button>`}
+  h+=`<button class="go" data-act="again">${ranked?"Next ranked dive":"Play again"}</button>${ranked||G.mode==="online"?"":'<button data-act="change">Change difficulty</button>'}<button data-act="home">Home screen</button>`;
+  $("#endbox").innerHTML=h;show("end");sfx.good(4);
+  const t0=performance.now(),el=$("#count"),top=rank[0].total;
+  (function up(t){const k=Math.max(0,Math.min(1,(t-t0)/1200));el.textContent=Math.round(top*(1-(1-k)**3)).toLocaleString()+" m";if(k<1)requestAnimationFrame(up)})(t0);
+}
+function readCode(s){
+  const m=s.trim().toUpperCase().match(/^(UP[EH]?)((-[0-9A-Z]\.[0-9A-Z]{1,3}){5})$/);if(!m)return null;
+  const diff=Object.keys(DIFF).find(d=>DIFF[d].prefix===m[1]);
+  const parts=m[2].slice(1).split("-").map(p=>p.split(".").map(x=>parseInt(x,36)));
+  return parts.every(([qi,d])=>QS[qi]&&d<=1200)?{diff,qs:parts.map(p=>p[0]),depths:parts.map(p=>p[1])}:null;
+}
+// choosing a difficulty sits between picking who to play and the first question
+let pending=null;
+function chooseMode(mode,opt={}){
+  pending={mode,opt,back:cur};
+  for(const d in DIFF){const b=readBest(d);$("#best-"+d).textContent=b?"Your best: "+b.toLocaleString()+" m":""}
+  show("mode");
+}
+
+/* ---------- ranked and leaderboard ---------- */
+// name, points needed, depth to beat
+const DIVS=[["Driftwood",0,1500],["Seaglass",100,2000],["Coral",250,2600],["Pearl",450,3200],["Trench",700,3800]];
+const divOf=rp=>DIVS.filter(d=>rp>=d[1]).pop();
+const RKEY="unplumbed-ranked";
+let me={name:"",rp:0,best:0,games:0,pending:false,runs:[]};
+try{me={...me,...JSON.parse(localStorage.getItem(RKEY))}}catch(e){}
+const saveMe=()=>{try{localStorage.setItem(RKEY,JSON.stringify(me))}catch(e){}};
+if(me.pending){me.pending=false;me.rp=Math.max(0,me.rp-25);saveMe()}
+const num=v=>Math.max(0,Math.min(1e6,Math.round(+v)||0));
+const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))]);
+
+// inside Claude there is a shared store; on any other website the board stays on this device
+const cloud=window.claude&&window.claude.use?within((async()=>{
+  const[db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+  if(!db||!user)return null;const id=await user.id();if(!id)return null;
+  const snap=await db.doc("board/"+id).get();
+  if(snap.exists){const d=snap.data();if(num(d.games)>me.games){me={...me,name:String(d.name||"").slice(0,14),rp:num(d.rp),best:num(d.best),games:num(d.games)};saveMe();showRank()}}
+  return{db,id};
+})(),12000).catch(()=>null):Promise.resolve(null);
+
+function showRank(){
+  const d=divOf(me.rp),next=DIVS[DIVS.indexOf(d)+1];
+  $("#div").textContent=d[0];
+  $("#rp").textContent=me.rp+" points. Target depth "+d[2].toLocaleString()+" m."+(next?" "+(next[1]-me.rp)+" to "+next[0]+".":"");
+  $("#rankline").textContent=me.games?d[0]+" · "+me.rp+" points":"Climb the divisions";
+}
+function openRanked(){showRank();$("#rname").value=me.name;show("ranked")}
+function startRanked(){
+  me.name=$("#rname").value.trim().slice(0,14)||"Diver";me.pending=true;saveMe();
+  start("ranked",{diff:"normal"});
+}
+function settle(total){
+  const before=divOf(me.rp),delta=Math.max(-40,Math.min(60,Math.round((total-before[2])/40))),old=me.rp;
+  me.rp=Math.max(0,me.rp+delta);me.games++;me.pending=false;me.best=Math.max(me.best,total);
+  me.runs=[...me.runs,{m:total,date:new Date().toLocaleDateString()}].sort((a,b)=>b.m-a.m).slice(0,10);
+  saveMe();showRank();publishScore();
+  const after=divOf(me.rp),change=me.rp-old;
+  return{change,after,moved:after!==before?(me.rp>old?"Promoted to ":"Dropped to ")+after[0]+"!":""};
+}
+async function publishScore(){
+  const c=await cloud;if(!c||!me.games)return;
+  try{await c.db.doc("board/"+c.id).set({name:me.name,rp:me.rp,best:me.best,games:me.games})}catch(e){}
+}
+const row=(rank,name,sub,score,mine)=>`<div class="line"><b>${rank}</b><span class="who"${mine?' style="color:var(--sun)"':""}>${esc(name)}<br><small style="color:var(--dim)">${esc(sub)}</small></span><b>${esc(score)}</b></div>`;
+function localBoard(){
+  $("#scope").textContent="Your best ranked dives on this device.";
+  $("#rows").innerHTML=me.runs.length?me.runs.map((r,i)=>row(i+1,me.name,r.date,num(r.m).toLocaleString()+" m")).join(""):"<p>No ranked dives yet.</p>";
+}
+async function openBoard(){
+  show("board");$("#scope").textContent="Loading…";$("#rows").innerHTML="";
+  const c=await cloud;if(!c)return localBoard();
+  try{
+    const q=await within(c.db.collection("board").orderBy("rp","desc").limit(25).get(),10000);
+    if(!q.docs.length)return localBoard();
+    $("#scope").textContent="Ranked points, top 25. "+(q.docs.some(s=>s.id===c.id)?"You're in gold.":me.games?"Your score is only saved on this device.":"Play a ranked dive to join.");
+    $("#rows").innerHTML=q.docs.map((s,i)=>{const d=s.data(),rp=num(d.rp);return row(i+1,String(d.name||"Diver").slice(0,14),divOf(rp)[0]+" · best "+num(d.best).toLocaleString()+" m",rp+" pts",s.id===c.id)}).join("");
+  }catch(e){localBoard()}
+}
+
+/* ---------- online play ---------- */
+// Two ways to reach other players:
+//  - opened inside Claude: the page's live "room" (only signed-in people who can open this page)
+//  - on any website: PeerJS, a free broker that connects two browsers directly (anyone)
+const PEER=window.UP_PEER||{src:"https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",opts:{}};
+const inClaude=!!(window.claude&&window.claude.use);
+const claudeRoom=inClaude?window.claude.use("room").catch(()=>null):null;
+const PRE="unplumbed-v1-";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fail=code=>Object.assign(new Error(code),{code});
+
+// a link is {id, host, set(patch), peers() -> [{id,s}], close()}
+async function claudeLink(name,host){
+  const room=await within(claudeRoom,12000).catch(()=>null);if(!room)throw fail("closed");
+  const r=await room.join("up-"+name);
+  let mine=null;
+  for(let i=0;i<50&&!mine;i++){mine=r.peers().find(p=>p.sameTab);if(!mine)await sleep(200)}
+  if(!mine){r.leave();throw fail("closed")}
+  let s={};
+  return{id:mine.peer,host,
+    set(patch){s={...s,...patch};r.presence({u:s}).catch(()=>{})},
+    peers:()=>[{id:mine.peer,s},...r.peers().filter(p=>!p.sameTab&&p.presence.u).map(p=>({id:p.peer,s:p.presence.u}))],
+    close(){r.leave().catch(()=>{})}};
+}
+let peerLib=null;
+const loadPeer=()=>peerLib||(peerLib=new Promise((ok,no)=>{const e=document.createElement("script");e.src=PEER.src;e.onload=ok;e.onerror=()=>{peerLib=null;e.remove();no(fail("closed"))};document.head.appendChild(e)}));
+const openPeer=id=>new Promise((ok,no)=>{
+  const p=id?new window.Peer(id,PEER.opts):new window.Peer(PEER.opts);
+  const t=setTimeout(()=>{p.destroy();no(fail("closed"))},10000);
+  p.on("open",()=>{clearTimeout(t);ok(p)});p.on("error",e=>{clearTimeout(t);if(!p.open)p.destroy();no(fail(e.type))});
+});
+// the host keeps everyone's state and passes the whole set on to each guest
+async function hostLink(name,max){
+  await loadPeer();const peer=await openPeer(PRE+name);
+  const conns=new Map();let s={},states={};
+  const send=()=>{states[peer.id]=s;conns.forEach(c=>c.open&&c.send(states))};
+  const drop=c=>{if(conns.get(c.peer)===c){conns.delete(c.peer);delete states[c.peer];send()}};
+  peer.on("connection",c=>{
+    c.on("open",()=>{
+      if(conns.size>=max-1||(name[0]==="q"&&s.go)){c.send({full:true});setTimeout(()=>c.close(),500);return}
+      conns.set(c.peer,c);send();
+    });
+    c.on("data",d=>{if(conns.get(c.peer)===c&&d&&typeof d==="object"){states[c.peer]=d;send()}});
+    c.on("close",()=>drop(c));c.on("error",()=>drop(c));
+  });
+  return{id:peer.id,host:true,
+    set(patch){s={...s,...patch};send()},
+    peers:()=>[{id:peer.id,s},...Object.entries(states).filter(([k])=>k!==peer.id).map(([k,v])=>({id:k,s:v}))],
+    close(){peer.destroy()}};
+}
+async function guestLink(name){
+  await loadPeer();const peer=await openPeer();
+  let s={},states={};
+  const conn=await new Promise((ok,no)=>{
+    const c=peer.connect(PRE+name,{reliable:true});
+    const t=setTimeout(()=>no(fail("closed")),9000);
+    peer.on("error",e=>{clearTimeout(t);no(fail(e.type))});
+    c.on("data",d=>{if(d&&d.full){clearTimeout(t);no(fail("full"));return}states=d||{};clearTimeout(t);ok(c)});
+  }).catch(e=>{peer.destroy();throw e});
+  conn.on("data",d=>{if(d&&!d.full)states=d});
+  conn.on("close",()=>{states={}});
+  return{id:peer.id,host:false,
+    set(patch){s={...s,...patch};conn.open&&conn.send(s)},
+    peers:()=>[{id:peer.id,s},...Object.entries(states).filter(([k])=>k!==peer.id).map(([k,v])=>({id:k,s:v}))],
+    close(){peer.destroy()}};
+}
+// quick match on the web: join the first waiting seat, or sit in an empty one
+async function quickPeer(alive){
+  for(let i=0;i<20&&alive();i++){
+    const name="quick-"+i;
+    for(let tries=0;tries<2;tries++){
+      try{return{...await hostLink(name,4),seat:i}}
+      catch(e){if(e.code!=="unavailable-id")throw e}
+      try{return await guestLink(name)}
+      catch(e){if(e.code==="full")break;if(e.code!=="peer-unavailable")throw e}
+    }
+  }
+  throw fail("busy");
+}
+
+let N=null,netTimer=0,netTry=0;
+const cleanName=v=>{const n=String(v||"").trim().slice(0,12);return !n||n.toLowerCase()==="you"?"Diver":n};
+const netSay=t=>{$("#netmsg").textContent=t};
+const netBusy=on=>document.querySelectorAll("#online button:not(.quiet)").forEach(b=>b.disabled=on);
+function openOnline(){
+  leaveNet();let n="";try{n=localStorage.getItem("unplumbed-name")||""}catch(e){}
+  if(!$("#oname").value)$("#oname").value=n;
+  netSay("");netBusy(false);show("online");
+}
+async function connect(kind,code){
+  leaveNet();const mine=++netTry,alive=()=>mine===netTry&&(cur==="online"||cur==="lobby");
+  const name=cleanName($("#oname").value);try{localStorage.setItem("unplumbed-name",$("#oname").value.trim())}catch(e){}
+  netSay("Connecting…");netBusy(true);
+  try{
+    const link=inClaude?await claudeLink(kind==="quick"?"quick":"c-"+code.toLowerCase(),kind==="make")
+      :kind==="quick"?await quickPeer(alive):kind==="make"?await hostLink("c-"+code,4):await guestLink("c-"+code);
+    if(!alive())return link.close();
+    N={link,kind,code,name,match:null,played:new Set(),seen:{},since:0,opened:performance.now(),auto:0,alive:{},hb:0,beat:0};
+    link.set({nm:name,host:kind==="make",w:1,go:"",m:"",ans:[]});
+    netSay("");netBusy(false);show("lobby");netTimer=setInterval(netTick,250);netTick();
+  }catch(e){
+    if(mine!==netTry)return;netBusy(false);
+    netSay(e.code==="peer-unavailable"?"No room with that code. Check the letters."
+      :e.code==="full"?"That room is full."
+      :inClaude?"Online play isn't open to you on this page. Inside Claude it only works for signed-in people invited to it, or in the same organization. Put the game on a website to play with anyone."
+      :"Couldn't reach the matchmaking server. Check your connection and try again.");
+  }
+}
+function leaveNet(){netTry++;clearInterval(netTimer);if(N){N.link.close();N=null}}
+const validGo=g=>g&&typeof g.id==="string"&&Array.isArray(g.ids)&&Array.isArray(g.qs)&&g.qs.length===5&&g.qs.every(i=>Number.isInteger(i)&&QS[i]);
+
+function netTick(){
+  if(!N)return;
+  const now=performance.now();
+  if(now-N.beat>1500){N.beat=now;N.link.set({hb:++N.hb})}
+  const all=N.link.peers();
+  all.forEach(p=>{const a=N.alive[p.id];if(!a||a.hb!==p.s.hb)N.alive[p.id]={hb:p.s.hb,at:now}});
+  const ps=all.filter(p=>p.id===N.link.id||now-N.alive[p.id].at<12000);
+  if(!N.match)return lobbyTick(ps);
+  // remember every answer we have seen, so nobody's vanishes if they leave
+  ps.forEach(p=>{if(p.id!==N.link.id&&p.s.m===N.match.id&&Array.isArray(p.s.ans))p.s.ans.forEach((a,r)=>{(N.seen[p.id]=N.seen[p.id]||[])[r]=String(a)})});
+  const here=id=>ps.some(p=>p.id===id&&p.s.m===N.match.id);
+  if(cur==="wait"){
+    const missing=G.players.filter(p=>p.remote&&N.seen[p.id]?.[G.round]===undefined&&(here(p.id)||performance.now()-N.waitAt<3000));
+    $("#waiton").textContent=missing.length?"Waiting for "+missing.map(p=>p.name).join(", "):"";
+    if(!missing.length||performance.now()-N.waitAt>45000)resolveOnline(here);
+  }
+  if(cur==="dive"&&dive&&dive.done){          // keep everyone in step
+    if(!N.auto)N.auto=performance.now()+8000;
+    const left=Math.ceil((N.auto-performance.now())/1000),b=$("#rbox [data-act=next]");
+    if(left<=0)next();else if(b)b.textContent=(G.round+1<G.qs.length?"Next question":"See results")+" ("+left+")";
+  }
+}
+function lobbyTick(ps){
+  const start=ps.find(p=>validGo(p.s.go)&&p.s.go.ids.includes(N.link.id)&&!N.played.has(p.s.go.id));
+  if(start)return beginOnline(start.s.go,ps);
+  if(cur!=="lobby")return;
+  const quick=N.kind==="quick",waiting=ps.filter(p=>p.s.w).sort((a,b)=>a.id<b.id?-1:1),age=performance.now()-N.opened;
+  // alone in a later seat, or in one whose host has gone: queue again from the front
+  if(quick&&!inClaude&&age>8000&&waiting.length<2&&(!N.link.host||N.link.seat>0))return connect("quick");
+  // quick match inside Claude has no creator, so the lowest id among those waiting starts the game
+  const boss=quick&&inClaude?waiting[0]?.id===N.link.id:N.link.host;
+  const hasHost=quick||N.link.host||ps.some(p=>p.s.host);
+  $("#ltitle").textContent=quick?"Finding players":"Room code";
+  $("#lcode").textContent=quick?"":N.code;
+  $("#llist").innerHTML=waiting.map((p,i)=>`<div class="line"><span class="who" style="color:${COLORS[i%4]}">${esc(cleanName(p.s.nm))}${p.id===N.link.id?" (you)":""}</span></div>`).join("");
+  $("#lstart").classList.toggle("hide",quick||!N.link.host);
+  $("#lstart").disabled=waiting.length<2;
+  const lonely=quick&&waiting.length<2&&age>15000;
+  $("#lbot").classList.toggle("hide",!lonely);
+  $("#lmsg").textContent=
+    !hasHost?(age>6000?"Nobody is hosting that code. Check the letters.":"Looking for the room…")
+    :quick?(waiting.length>=2?"Match found. Starting…":lonely?"Nobody else is waiting right now. Stay here, or play a bot.":"Waiting for another player…")
+    :N.link.host?(waiting.length<2?"Send your friend this code.":"Ready when you are.")
+    :"You're in. Waiting for the host to start.";
+  if(quick&&boss&&waiting.length>=2){N.since=N.since||performance.now();if(performance.now()-N.since>3500)hostStart(waiting)}
+  else N.since=0;
+}
+function hostStart(waiting){
+  N.since=0;
+  N.link.set({go:{id:N.link.id.slice(-8)+Date.now().toString(36),qs:shuffle([...DIFF.normal.qs]).slice(0,5),ids:waiting.slice(0,4).map(p=>p.id)}});
+}
+function beginOnline(go,ps){
+  N.match=go;N.played.add(go.id);N.seen={};N.mine=[];
+  N.link.set({w:0,m:go.id,ans:[]});
+  const rivals=go.ids.filter(id=>id!==N.link.id).slice(0,3).map((id,i)=>player(cleanName(ps.find(p=>p.id===id)?.s.nm),i+1,{id,remote:true}));
+  G={mode:"online",diff:"normal",players:[player("You",0),...rivals],qs:go.qs,round:0,turn:0,answers:[]};
+  nextTurn();
+}
+function onlineAnswered(it){
+  N.mine[G.round]=it?it.name:"";N.link.set({ans:[...N.mine]});
+  N.waitAt=performance.now();$("#waiton").textContent="";show("wait");netTick();
+}
+function resolveOnline(here){
+  const list=QS[G.qs[G.round]].list;
+  scoreRound(G.players.map(p=>{
+    const name=p.remote?N.seen[p.id]?.[G.round]:N.mine[G.round];
+    const it=name?list.find(i=>i.name===name&&i.tier>0)||null:null;   // checked against our own chart
+    return{p,it,tier:it?it.tier:0,m:it?metres(it):0,left:p.remote&&name===undefined&&!here(p.id)};
+  }));
+}
+function rematch(){
+  if(!N)return openOnline();
+  N.match=null;N.since=0;N.opened=performance.now();
+  N.link.set({w:1,go:"",m:"",ans:[]});show("lobby");netTick();
+}
+const newCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join("");
+
+/* ---------- shout and sparkles for a great answer ---------- */
+function sparkle(x,y,r){cx.fillStyle="#fff";cx.beginPath();cx.moveTo(x,y-r);cx.quadraticCurveTo(x,y,x+r,y);cx.quadraticCurveTo(x,y,x,y+r);cx.quadraticCurveTo(x,y,x-r,y);cx.quadraticCurveTo(x,y,x,y-r);cx.fill()}
+function callout(text,x,y,color,age){
+  const k=Math.min(1,age/.25),z=k<1?.3+k*.9:1.2-Math.min(.2,(age-.25)*1.5);
+  cx.save();cx.translate(x,y);cx.scale(z*.95,z*.95);cx.rotate(-.1);
+  cx.fillStyle=color;cx.beginPath();cx.ellipse(0,0,68,24,0,0,7);cx.fill();
+  cx.textAlign="center";cx.textBaseline="middle";cx.font="900 23px system-ui";cx.fillStyle="#04121f";cx.fillText(text,0,1);
+  cx.restore();
+}
+
+/* ---------- the studio intro: Riggo and Diesel dive in ---------- */
+const fx=$("#fx"),fc=fx.getContext("2d");let splash=true,splashAt=performance.now();
+["RIGGO","AND","DIESEL","GAMES"].forEach((word,w)=>{
+  const row=document.createElement("div");if(w%2)row.className="small";
+  [...word].forEach((ch,i)=>{const e=document.createElement("span");e.textContent=ch;e.style.animationDelay=(1.1+w*.35+i*.07)+"s,"+(i*.12)+"s";row.appendChild(e)});
+  $(".studio").appendChild(row);
+});
+let splashDone=false;
+function endSplash(){if(splashDone)return;splashDone=true;$("#splash").classList.add("out");setTimeout(()=>{splash=false;$("#splash").remove()},700)}
+function drawSplash(now){
+  const d=Math.min(2,devicePixelRatio||1),w=fx.clientWidth,h=fx.clientHeight,t=(now-splashAt)/1000;
+  if(fx.width!==Math.round(w*d)){fx.width=w*d;fx.height=h*d}
+  fc.setTransform(d,0,0,d,0,0);
+  const top=h*.17,dot=(x,y,r,c)=>{fc.fillStyle=c;fc.beginPath();fc.arc(x,y,r,0,7);fc.fill()};
+  const sky=fc.createLinearGradient(0,0,0,top);sky.addColorStop(0,"#1b1446");sky.addColorStop(1,"#ff9e6d");fc.fillStyle=sky;fc.fillRect(0,0,w,h);
+  const deep=fc.createLinearGradient(0,top,0,h);deep.addColorStop(0,"#1fa6c4");deep.addColorStop(1,"#03101f");fc.fillStyle=deep;
+  fc.beginPath();fc.moveTo(0,h);for(let x=0;x<=w+16;x+=16)fc.lineTo(x,top+Math.sin(x*.045+t*4)*6);fc.lineTo(w,h);fc.fill();
+  for(let i=0;i<45;i++){const y=h-((rand(i)*h+t*(30+rand(i+4)*70))%(h-top));dot(rand(i+9)*w+Math.sin(t*2+i)*5,y,1+rand(i+2)*3,"rgba(220,250,255,.3)")}
+  // Riggo (gold) from the left, Diesel (coral) from the right
+  [["#ffd166",-1,.15],["#ff7a6b",1,.4]].forEach(([color,side,start])=>{
+    const a=t-start;if(a<0)return;
+    const hit=.5,swim=Math.max(0,Math.min(1,(a-hit)/1.3)),ease=1-(1-swim)**3;
+    let x=w/2+side*w*.27,y=a<hit?-50+(top+50)*(a/hit)**2:top+(h*.31-top)*ease;
+    if(a>hit+1.3){x-=side*w*.12*Math.min(1,(a-hit-1.3)/.6);y+=Math.sin(a*4+side)*7}
+    else x+=Math.sin(swim*Math.PI*2)*side*w*.14;
+    if(a>hit){const s=a-hit;                                  // splash and bubble trail
+      if(s<.7)for(let j=0;j<16;j++){const v=(rand(j+side*7+9)-.5)*w*.6,up=90+rand(j+30)*160;dot(w/2+side*w*.27+v*s,top-up*s+320*s*s,3.5-s*3,"#e8fbff")}
+      if(s<1.4)for(let j=1;j<10;j++)dot(x+Math.sin(j*2+t*6)*8,y-j*15,2+j%3,`rgba(220,250,255,${(1.4-s)*.5})`);
+    }
+    pip(x,y,Math.min(30,w*.078),color,t,a<hit+1.3,fc);
+  });
+  if(t>4.3)endSplash();
+}
+
+/* ---------- the ocean ---------- */
+const cv=$("#sea"),cx=cv.getContext("2d"),$sea=cx;let W=0,H=0,dive=null;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+const STOPS=[[0,[28,170,205],[9,96,150]],[900,[14,104,160],[6,50,105]],[2000,[9,52,108],[4,22,62]],[3500,[6,24,62],[2,8,30]],[6000,[14,6,40],[1,2,12]]];
+function water(d){let i=0;while(i<STOPS.length-2&&d>STOPS[i+1][0])i++;const a=STOPS[i],b=STOPS[i+1],k=Math.min(1,Math.max(0,(d-a[0])/(b[0]-a[0])));const mix=n=>`rgb(${a[n].map((v,j)=>v+(b[n][j]-v)*k|0)})`;return[mix(1),mix(2)]}
+const rand=n=>{const x=Math.sin(n*91.7+13.1)*43758.5453;return x-Math.floor(x)};
+const oval=(x,y,rx,ry,c,r=0)=>{cx.fillStyle=c;cx.beginPath();cx.ellipse(x,y,rx,ry,r,0,7);cx.fill()};
+
+function fish(x,y,s,dir,c,t){cx.save();cx.translate(x,y);cx.scale(dir*s,s);oval(0,0,18,9,c);const w=Math.sin(t*9+y)*4;cx.beginPath();cx.moveTo(-15,0);cx.lineTo(-30,-9+w);cx.lineTo(-30,9+w);cx.fill();oval(10,-2,2.2,2.2,"#021018");cx.restore()}
+function jelly(x,y,s,t){const p=1+Math.sin(t*3+x)*.12;cx.save();cx.translate(x,y);cx.scale(s,s);cx.shadowBlur=18;cx.shadowColor="#ff8fe0";cx.fillStyle="rgba(255,143,224,.6)";cx.beginPath();cx.ellipse(0,0,17*p,15/p,0,Math.PI,0);cx.fill();cx.strokeStyle="rgba(255,170,230,.55)";cx.lineWidth=2;for(let i=-2;i<=2;i++){cx.beginPath();cx.moveTo(i*6,0);cx.quadraticCurveTo(i*6+Math.sin(t*4+i)*8,16,i*7,32);cx.stroke()}cx.restore()}
+function whale(x,y,s){cx.save();cx.translate(x,y);cx.scale(s,s);const c="rgba(2,14,36,.5)";oval(0,0,90,27,c);cx.beginPath();cx.moveTo(-70,0);cx.quadraticCurveTo(-110,-4,-128,-30);cx.quadraticCurveTo(-112,-6,-130,16);cx.quadraticCurveTo(-105,8,-70,10);cx.fill();oval(20,24,24,7,c,.5);cx.restore()}
+function lurker(x,y,s,dir,t){cx.save();cx.translate(x,y);cx.scale(dir*s,s);oval(0,0,28,19,"#120a2a");cx.strokeStyle="#4a3a78";cx.lineWidth=2;cx.beginPath();cx.moveTo(8,-17);cx.quadraticCurveTo(30,-42,42,-18);cx.stroke();cx.shadowBlur=20;cx.shadowColor="#aef";oval(42,-17,4+Math.sin(t*5),4+Math.sin(t*5),"#dff");oval(14,-5,4,4,"#ffe66d");cx.shadowBlur=0;cx.fillStyle="#e8f4ff";for(let i=0;i<5;i++){cx.beginPath();cx.moveTo(10+i*4,6);cx.lineTo(12+i*4,13);cx.lineTo(14+i*4,6);cx.fill()}cx.restore()}
+
+// Pip: the diver, a little lamp-bead with a fin crest
+function pip(x,y,r,color,t,diving,cx=$sea){
+  const oval=(x,y,rx,ry,c,a=0)=>{cx.fillStyle=c;cx.beginPath();cx.ellipse(x,y,rx,ry,a,0,7);cx.fill()};
+  cx.save();cx.translate(x,y);cx.rotate(Math.sin(t*2+x)*.1);
+  const glow=cx.createRadialGradient(0,0,r*.4,0,0,r*3.4);glow.addColorStop(0,color+"88");glow.addColorStop(1,color+"00");oval(0,0,r*3.4,r*3.4,glow);
+  const kick=Math.sin(t*(diving?16:4))*.35;
+  oval(-r*.95,-r*.2,r*.5,r*.24,color,-.7-kick);oval(r*.95,-r*.2,r*.5,r*.24,color,.7+kick);
+  cx.fillStyle=color;cx.beginPath();cx.moveTo(-r*.35,-r*.85);cx.quadraticCurveTo(kick*r*2,-r*2,r*.35,-r*.85);cx.fill();
+  oval(0,0,r,r*1.05,color);oval(-r*.35,-r*.45,r*.28,r*.18,"rgba(255,255,255,.7)",-.6);
+  for(const s of[-1,1]){oval(s*r*.36,r*.12,r*.25,r*.3,"#fff");oval(s*r*.36,r*(diving?.24:.14),r*.13,r*.16,"#0a1a2c")}
+  cx.restore();
+}
+function sea(depth,t){
+  const[a,b]=water(depth),g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const light=Math.max(0,1-depth/1400);
+  if(light){for(let i=0;i<6;i++){const x=W*(i+.3)/6+Math.sin(t*.4+i*2)*30;const ray=cx.createLinearGradient(0,0,0,H*.9);ray.addColorStop(0,`rgba(200,250,255,${.1*light})`);ray.addColorStop(1,"rgba(200,250,255,0)");cx.fillStyle=ray;cx.beginPath();cx.moveTo(x-12,0);cx.lineTo(x+16,0);cx.lineTo(x+110,H*.9);cx.lineTo(x+30,H*.9);cx.fill()}}
+  const surf=-depth*.6+H*.06;
+  if(surf>-20){cx.fillStyle="rgba(220,252,255,.35)";cx.beginPath();cx.moveTo(0,0);for(let x=0;x<=W+20;x+=20)cx.lineTo(x,surf+Math.sin(x*.04+t*2)*5);cx.lineTo(W,0);cx.fill()}
+  // drifting specks and bubbles, scrolling with depth
+  for(let i=0;i<60;i++){const y=((rand(i)*H-depth*(.2+rand(i+9)*.5)-t*6)%H+H)%H;oval(rand(i+3)*W+Math.sin(t+i)*6,y,1+rand(i+5),1+rand(i+5),`rgba(210,245,255,${.15+rand(i+7)*.3})`)}
+  // creatures live at fixed depths
+  const band=170,first=Math.floor((depth-700)/band);
+  for(let i=first;i<first+14;i++){if(i<1)continue;
+    const d=i*band+rand(i)*100,y=H*.4+(d-depth)*.62;if(y<-80||y>H+80)continue;
+    const dir=rand(i+1)>.5?1:-1,x=((rand(i+2)*(W+200)+dir*t*(14+rand(i+4)*26))%(W+200)+W+200)%(W+200)-100,s=.6+rand(i+6)*.7;
+    if(d<1500){for(let j=0;j<3;j++)fish(x-dir*j*30,y+(j%2)*18,s*.7,dir,["#ffb86b","#7ee8fa","#ff7a9c"][i%3],t)}
+    else if(i%7===0)whale(x,y,s);
+    else if(d<3200)jelly(x,y,s,t);
+    else if(i%2)lurker(x,y,s,dir,t);
+    else jelly(x,y,s*.7,t);
+  }
+}
+function startDive(res){
+  $("#result").classList.remove("up");
+  dive={res,t0:performance.now()+450,dur:3200,done:false};resultCard(res);
+  show("dive");setTimeout(sfx.sink,450);
+}
+let bubbleAt=0;
+function frame(now){
+  const t=now/1000;
+  if(splash)drawSplash(now);
+  if(dive){
+    const k=Math.max(0,Math.min(1,(now-dive.t0)/dive.dur)),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;
+    const res=dive.res,pos=res.map(r=>r.from+r.m*e),n=res.length;
+    const cam=pos.reduce((a,b)=>a+b,0)/n,spread=Math.max(1,...pos.map(p=>Math.abs(p-cam)));
+    const scale=Math.min(.12,H*.1/spread);
+    sea(cam,t);
+    cx.font="700 11px system-ui";cx.textAlign="left";
+    for(let m=Math.floor((cam-600)/100)*100;m<cam+1400;m+=100){const y=H*.3+(m-cam)*.55;if(m<0)continue;cx.fillStyle="rgba(220,245,255,.35)";cx.fillRect(0,y,m%500?8:18,1.5);if(!(m%500))cx.fillText(m+" m",22,y+4)}
+    res.forEach((r,i)=>{
+      const x=W*(i+1)/(n+1)+Math.sin(t*1.7+i)*7,y=H*.27+(pos[i]-cam)*scale+Math.sin(t*3+i)*4,rad=n>2?16:22,moving=k>0&&k<1&&r.m>0;
+      if(moving)for(let j=1;j<9;j++){const by=y-((t*90+j*26)%200)-rad;oval(x+Math.sin(j*3+t*4)*9,by,2+j%3,2+j%3,`rgba(220,250,255,${.55-j*.05})`)}
+      pip(x,y,rad,r.p.color,t,moving);
+      cx.textAlign="center";cx.fillStyle="#fff";cx.font="800 13px system-ui";cx.fillText(r.p.name,x,y+rad+20);cx.fillStyle=r.p.color;cx.fillText(Math.round(pos[i]).toLocaleString()+" m",x,y+rad+37);
+    });
+    const top=res.reduce((a,b)=>b.m>a.m?b:a);
+    cx.textAlign="center";cx.fillStyle="#fff";cx.font="900 40px system-ui";cx.fillText(Math.round(Math.max(...pos)).toLocaleString()+" m",W/2,Math.max(54,H*.09));
+    cx.font="700 14px system-ui";cx.fillStyle="#bfe9f5";cx.fillText(zone(Math.max(...pos)).replace("the ",""),W/2,Math.max(76,H*.09+22));
+    if(dive.done&&top.tier>=3){const age=(now-dive.t0-dive.dur)/1000,i=res.indexOf(top);
+      callout(top.tier===4?"NICHE!!":"RARE!",Math.min(W-112,Math.max(112,W*(i+1)/(n+1))),H*.27+(pos[i]-cam)*scale-60,TIERS[top.tier].c,age);
+      for(let j=0;j<8;j++){const p=(age*.9+rand(j))%1;sparkle(rand(j+2)*W,H*(.1+rand(j+6)*.3),Math.sin(p*Math.PI)*10)}}
+    if(k>0&&k<1&&top.m&&now>bubbleAt){bubbleAt=now+220;sfx.bubble()}
+    if(k===1&&!dive.done){dive.done=true;$("#result").classList.add("up");if(top.tier)sfx.good(top.tier);else sfx.bad()}
+  }else{
+    const depth=cur==="home"||cur==="how"?120:cur==="end"?Math.max(...G.players.map(p=>p.total)):G?Math.max(...G.players.map(p=>p.total)):300;
+    sea(depth,t);
+    if(cur==="home"){const h=$("#home .col").children[2],y=h.getBoundingClientRect().top-cv.getBoundingClientRect().top+h.offsetHeight*.55;pip(W/2+Math.sin(t*.8)*50,y+Math.sin(t*1.6)*12,Math.min(30,h.offsetHeight*.24),"#ffd166",t,false)}
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- wiring ---------- */
+$("#splash").addEventListener("click",e=>{e.stopPropagation();audio();endSplash()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(!b){if(dive&&!dive.done)dive.t0=performance.now()-dive.dur;return}
+  audio();const d=b.dataset;
+  if(d.go){if(cur==="lobby"&&d.go==="botpick")leaveNet();return show(d.go)}
+  if(d.bot)return chooseMode("bot",{level:+d.bot});
+  if(d.diff){if(cur==="mode")start(pending.mode,{...pending.opt,diff:d.diff});return}
+  switch(d.act){
+    case"solo":chooseMode("solo");break;
+    case"pass":chooseMode("pass");break;
+    case"ranked":openRanked();break;
+    case"rankgo":if(cur==="ranked")startRanked();break;
+    case"board":openBoard();break;
+    case"modeback":show(pending.back);break;
+    case"change":chooseMode(G.mode==="code"?"solo":G.mode,{level:G.level});break;
+    case"hint":{if(locked)break;const pool=QS[G.qs[G.round]].list.filter(i=>i.tier>=3),h=pool[Math.random()*pool.length|0];
+      $("#msg").textContent="Try one starting with “"+h.name[0]+"”, "+h.name.replace(/[^a-z]/gi,"").length+" letters.";$("#ans").focus({preventScroll:true});break}
+    case"code":{const c=readCode($("#code").value);if(c){$("#codemsg").textContent="";start("code",c)}else $("#codemsg").textContent="That code doesn't look right. It starts with UP.";break}
+    case"ready":if(cur==="hand")ask();break;
+    case"skip":finishTurn(null);break;
+    case"next":if(cur==="dive"&&dive)next();break;
+    case"online":openOnline();break;
+    case"quick":connect("quick");break;
+    case"make":connect("make",newCode());break;
+    case"join":{const c=$("#jcode").value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))connect("join",c);else netSay("Room codes are 4 letters.");break}
+    case"lstart":if(N&&N.link.host&&!N.match)hostStart(N.link.peers().filter(p=>p.s.w));break;
+    case"again":if(G.mode==="online")rematch();else if(G.mode==="ranked")startRanked();else start(G.mode==="code"?"solo":G.mode,{level:G.level,diff:G.diff});break;
+    case"home":leaveNet();dive=null;show("home");G=null;break;
+    case"copy":{const f=$("#mycode"),done=()=>b.textContent="Copied!",fail=()=>{f.select();b.textContent="Press and hold the code to copy"};
+      try{navigator.clipboard.writeText(f.value).then(done,fail)}catch(x){fail()}break}
+    case"mute":muted=!muted;if(master)master.gain.value=muted?0:1;b.textContent=muted?"Sound off":"Sound on";break;
+  }
+});
+$("#form").addEventListener("submit",e=>{e.preventDefault();submit()});
+// keep the keyboard open when tapping Dive
+$("#form button").addEventListener("pointerdown",e=>e.preventDefault());
+window.addEventListener("resize",fit);
+window.addEventListener("pagehide",()=>leaveNet());
+if(window.visualViewport)visualViewport.addEventListener("resize",fit);
+fit();showRank();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

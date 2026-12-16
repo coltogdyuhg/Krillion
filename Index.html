@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Unplumbed</title>
-<meta name="claude:search" content="Unplumbed is an ocean-diving word game where rarer answers sink your diver deeper, with a timer on every question. Play online with a quick match or a private room code, solo, against a bot, pass-and-play, or by challenge code, in Easy, Normal or Hard mode. Ranked dives earn points and divisions on a leaderboard. It has animated dive screens and generated sound.">
+<title>Diesel's Trillion</title>
+<meta name="claude:search" content="Diesel's Trillion is an ocean-diving word game where rarer answers sink your diver deeper, with a timer on every question. Play online with a quick match or a private room code, solo, against a bot, pass-and-play, or by challenge code, in Easy, Normal or Hard mode. Ranked dives earn points and divisions on a leaderboard. It has animated dive screens and generated sound.">
 <style>
 :root{--ink:#eafcff;--dim:#9cc4d4;--sun:#ffd166;--coral:#ff7a6b;--mint:#6ef2c4;--glass:rgba(4,24,44,.55)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -74,10 +74,10 @@ input:focus{border-color:var(--mint)}
 </div>
 
 <section class="screen on" id="home"><div class="col">
-  <h1>UNPLUMBED</h1>
+  <h1>DIESEL'S TRILLION</h1>
   <p>Say what nobody else would. The rarer your answer, the deeper you sink.</p>
   <p style="text-align:center"><span class="tag" style="background:#ff8fe0">Colin was the first to get a NICHE</span></p>
-  <div style="height:min(10vh,96px)"></div>
+  <div style="height:min(3vh,40px)"></div>
   <button class="go" data-act="online">Play online<small>Quick match, or a room code</small></button>
   <button data-act="ranked">Ranked<small id="rankline">Climb the divisions</small></button>
   <button data-act="solo">Play solo<small id="count-q">Three difficulty modes</small></button>
@@ -93,6 +93,7 @@ input:focus{border-color:var(--mint)}
   <button data-act="make">Make a private room<small>You get a code for your friends</small></button>
   <div class="row"><input id="jcode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" autocorrect="off"><button data-act="join">Join</button></div>
   <p id="netmsg" aria-live="polite" style="color:var(--sun)"></p>
+  <p style="font-size:13px">School or work Wi-Fi can block online play. It runs through public relay services, so don't use your full name.</p>
   <button class="quiet" data-go="home">Back</button>
 </div></section>
 
@@ -117,10 +118,12 @@ input:focus{border-color:var(--mint)}
 <section class="screen" id="ranked"><div class="col">
   <h2>Ranked dive</h2>
   <div class="card" style="text-align:center"><div class="big" id="div"></div><p id="rp"></p></div>
-  <p>Normal rules, no hints. Beat your division's target depth to gain points. Fall short and you lose some. Leaving a ranked dive costs 25.</p>
+  <p>Plain questions with no letter rules, and no hints. Online, beat the other players to gain points. Solo, beat your division's target depth. Leaving costs 25.</p>
   <input id="rname" maxlength="14" placeholder="Your leaderboard name" autocomplete="off">
   <p style="font-size:13px">Your name and score can be seen by others who open this game.</p>
-  <button class="go" data-act="rankgo">Start ranked dive</button>
+  <button class="go" data-act="rankon">Ranked online<small>Match with another player</small></button>
+  <button data-act="rankgo">Ranked solo<small>Beat the target depth</small></button>
+  <p style="font-size:13px">School or work Wi-Fi can block online play.</p>
   <button data-act="board">Leaderboard</button>
   <button class="quiet" data-go="home">Back</button>
 </div></section>
@@ -466,9 +469,9 @@ function themedQs(diff,cats){
   for(let n=0;out.length<5&&lists.some(l=>n<l.length);n++)for(const l of lists)if(n<l.length&&out.length<5)out.push(l[n]);
   return out.length===5?out:null;
 }
-function pickQs(diff,theme){
+function pickQs(diff,theme,plain){
   if(theme&&theme.length){const themed=themedQs(diff,theme);if(themed)return themed}
-  const byCat={};DIFF[diff].qs.forEach(i=>(byCat[QS[i].cat]=byCat[QS[i].cat]||[]).push(i));
+  const byCat={};DIFF[diff].qs.filter(i=>!plain||!QS[i].rule).forEach(i=>(byCat[QS[i].cat]=byCat[QS[i].cat]||[]).push(i));
   const cats=shuffle(Object.keys(byCat).map(Number)),take=(f,n)=>cats.filter(f).slice(0,n);
   const chosen=[...take(c=>MUSIC.includes(c),1),...take(c=>PLACES.includes(c),Math.random()<.5?1:0)];
   chosen.push(...take(c=>!MUSIC.includes(c)&&!PLACES.includes(c),5-chosen.length));
@@ -620,7 +623,7 @@ function next(){
   G.round++;G.turn=0;G.answers=[];
   if(G.round<G.qs.length)nextTurn();else finishGame();
 }
-const zone=m=>m<800?"the Sunny Shallows":m<1800?"the Twilight Drift":m<3000?"the Midnight Water":m<4200?"the Abyss":m<6500?"the Unplumbed Deep":"the Trillion Trench";
+const zone=m=>m<800?"the Sunny Shallows":m<1800?"the Twilight Drift":m<3000?"the Midnight Water":m<4200?"the Abyss":m<6500?"Diesel's Deep":"the Trillion Trench";
 
 function finishGame(){
   const rank=[...G.players].sort((a,b)=>b.total-a.total),me_=G.players[0];
@@ -628,7 +631,7 @@ function finishGame(){
   if(record){try{localStorage.setItem(bestKey(G.diff),me_.total)}catch(e){}}
   const tie=rank.length>1&&rank[0].total===rank[1].total;
   const title=G.players.length===1?"You reached":tie?"It's a tie!":rank[0].name==="You"?"You win!":rank[0].name+" wins!";
-  const ranked=G.mode==="ranked"?settle(me_.total):null;
+  const ranked=G.mode==="ranked"?settle(me_.total):G.ranked?settle(me_.total,G.players.slice(1).map(p=>p.total)):null;
   let h=`<p style="font-weight:900">${ranked?"RANKED":rules().name+" MODE"}</p><h2>${esc(title)}</h2><div class="big" id="count">0 m</div><p>Down in ${zone(rank[0].total)}${record?". New personal best!":""}</p><div class="card">`;
   if(rank.length>1)h+=rank.map((p,i)=>`<div class="line"><span class="who" style="color:${p.color}">${i+1}. ${esc(p.name)}</span><b>${p.total.toLocaleString()} m</b></div>`).join("");
   else h+=me_.log.map((l,i)=>`<div class="line"><span class="who">${l.name?esc(l.name):"No answer"}<br><small style="color:var(--dim)">${QS[G.qs[i]].text}</small></span>${tag(l.tier)}<b>${l.m.toLocaleString()} m</b></div>`).join("");
@@ -636,7 +639,7 @@ function finishGame(){
   if(ranked)h+=`<div class="card" style="text-align:center"><div class="big" style="color:${ranked.change<0?"var(--coral)":"var(--mint)"}">${ranked.change>0?"+":""}${ranked.change} points</div><p>${ranked.moved||ranked.after[0]+" · "+me.rp+" points"}</p></div><button data-act="board">Leaderboard</button>`;
   if(G.mode!=="pass"&&G.mode!=="online"){const code=rules().prefix+"-"+G.qs.map((qi,i)=>qi.toString(36)+"."+me_.log[i].raw.toString(36)).join("-").toUpperCase();
     h+=`<p>Send a friend this code to race your run:</p><input id="mycode" readonly value="${code}"><button data-act="copy">Copy challenge code</button>`}
-  h+=`<button class="go" data-act="again">${ranked?"Next ranked dive":"Play again"}</button>${ranked||G.mode==="online"?"":'<button data-act="change">Change difficulty</button>'}<button data-act="home">Home screen</button>`;
+  h+=`<button class="go" data-act="again">${ranked?(G.mode==="online"?"Next ranked match":"Next ranked dive"):"Play again"}</button>${ranked||G.mode==="online"?"":'<button data-act="change">Change difficulty</button>'}<button data-act="home">Home screen</button>`;
   $("#endbox").innerHTML=h;show("end");sfx.good(4);
   const t0=performance.now(),el=$("#count"),top=rank[0].total;
   (function up(t){const k=Math.max(0,Math.min(1,(t-t0)/1200));el.textContent=Math.round(top*(1-(1-k)**3)).toLocaleString()+" m";if(k<1)requestAnimationFrame(up)})(t0);
@@ -689,10 +692,12 @@ function showRank(){
 function openRanked(){showRank();$("#rname").value=me.name;show("ranked")}
 function startRanked(){
   me.name=$("#rname").value.trim().slice(0,14)||"Diver";me.pending=true;saveMe();
-  start("ranked",{diff:"normal"});
+  start("ranked",{diff:"normal",qs:pickQs("normal",null,true)});   // ranked never uses letter rules
 }
-function settle(total){
-  const before=divOf(me.rp),delta=Math.max(-40,Math.min(60,Math.round((total-before[2])/40))),old=me.rp;
+function settle(total,rivals){
+  const before=divOf(me.rp),old=me.rp;
+  let delta=Math.max(-40,Math.min(60,Math.round((total-before[2])/40)));          // solo: against the target depth
+  if(rivals){const x=rivals.reduce((a,t)=>a+Math.sign(total-t),0)/rivals.length;delta=Math.round(x*(x>0?30:20))}   // match: against the others
   me.rp=Math.max(0,me.rp+delta);me.games++;me.pending=false;me.best=Math.max(me.best,total);
   me.runs=[...me.runs,{m:total,date:new Date().toLocaleDateString()}].sort((a,b)=>b.m-a.m).slice(0,10);
   saveMe();showRank();publishScore();
@@ -722,12 +727,15 @@ async function openBoard(){
 /* ---------- online play ---------- */
 // Two ways to reach other players:
 //  - opened inside Claude: the page's live "room" (only signed-in people who can open this page)
-//  - on any website: PeerJS, a free broker that connects two browsers directly (anyone)
+//  - on any website: two free public message relays (MQTT), plus PeerJS for private rooms (anyone).
+//    Every route that connects is used at once, so one being blocked or down doesn't stop play.
 const PEER=window.UP_PEER||{src:"https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",opts:{}};
 const inClaude=!!(window.claude&&window.claude.use);
 const claudeUse=name=>inClaude?window.claude.use(name).catch(()=>null):Promise.resolve(null);
 const claudeParts=inClaude?["room","db","user"].map(claudeUse):[];
-const PRE="unplumbed-v5-";
+const PRE="unplumbed-v6-";
+const NET=window.UP_NET||{src:"https://cdn.jsdelivr.net/npm/mqtt@5.18.0/dist/mqtt.min.js",brokers:["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"]};
+const newId=()=>Math.random().toString(36).slice(2,10).padEnd(8,"0");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fail=code=>Object.assign(new Error(code),{code});
 
@@ -760,8 +768,48 @@ async function claudeLink(tag,host){
     },
     close(){if(room)room.presence({u:null}).catch(()=>{});if(off)off();if(doc){dirty=false;doc.delete().catch(()=>{})}}};
 }
-let peerLib=null;
-const loadPeer=()=>peerLib||(peerLib=new Promise((ok,no)=>{const e=document.createElement("script");e.src=PEER.src;e.onload=ok;e.onerror=()=>{peerLib=null;e.remove();no(fail("closed"))};document.head.appendChild(e)}));
+const libs={};
+const loadLib=src=>libs[src]||(libs[src]=new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{delete libs[src];e.remove();no(fail("closed"))};document.head.appendChild(e)}));
+const loadPeer=()=>loadLib(PEER.src);
+// one relay: each player posts their own state to the room's topic and listens to everyone else's
+async function relayRoute(url,room,me){
+  await loadLib(NET.src);
+  return new Promise((ok,no)=>{
+    const base="unplumbed/v6/"+room+"/",found=new Map();let state=null,up=false;
+    const c=window.mqtt.connect(url,{clientId:"up"+me+newId(),connectTimeout:8000,reconnectPeriod:2000,keepalive:20});
+    const send=()=>{if(state&&c.connected)c.publish(base+me,JSON.stringify(state))};
+    const route={set(v){state=v;send()},others:()=>[...found.values()],close(){if(c.connected)c.publish(base+me,"");c.end()}};
+    const t=setTimeout(()=>{c.end(true);no(fail("network"))},9000);
+    c.on("connect",()=>c.subscribe(base+"+",e=>{if(e)return;send();if(!up){up=true;clearTimeout(t);ok(route)}}));
+    c.on("error",()=>{});
+    c.on("message",(topic,buf)=>{          // anyone can post to a public relay, so check what arrives
+      const id=topic.slice(base.length);
+      if(id===me||!/^[a-z0-9]{8}$/.test(id))return;
+      if(!buf.length)return void found.delete(id);
+      if(buf.length>4000||(found.size>=60&&!found.has(id)))return;
+      try{const v=JSON.parse(buf.toString());if(v&&typeof v==="object"){const fresh=!found.has(id);found.set(id,{...v,tab:id});if(fresh)send()}}catch(e){}
+    });
+  });
+}
+async function directRoute(kind,code){
+  const link=kind==="make"?await hostLink("c-"+code,4):await guestLink("c-"+code);
+  return{set:v=>link.set(v),others:()=>link.peers().slice(1).map(p=>p.s),close:()=>link.close()};
+}
+async function webLink(kind,code){
+  const me=newId(),room=code?"c-"+code:kind,routes=[];let s={},state=null,seq=0,closed=false;
+  const add=r=>{if(closed)return r.close();routes.push(r);if(state)r.set(state)};
+  const tries=NET.brokers.map(u=>relayRoute(u,room,me).then(add));
+  if(code)tries.push(directRoute(kind,code).then(add));
+  try{await Promise.any(tries)}catch(e){throw fail("network")}
+  return{id:me,relay:true,host:kind==="make",
+    set(patch){s={...s,...patch};state={...s,tab:me,seq:++seq};routes.forEach(r=>r.set(state))},
+    peers(){
+      const found=new Map();
+      for(const r of routes)for(const v of r.others()){const id=v&&v.tab;if(typeof id!=="string"||id===me)continue;const old=found.get(id);if(!old||v.seq>old.seq)found.set(id,v)}
+      return[{id:me,s},...[...found].map(([id,v])=>({id,s:v}))];
+    },
+    close(){closed=true;routes.forEach(r=>r.close())}};
+}
 const openPeer=id=>new Promise((ok,no)=>{
   const p=id?new window.Peer(id,PEER.opts):new window.Peer(PEER.opts);
   const t=setTimeout(()=>{p.destroy();no(fail("closed"))},10000);
@@ -776,7 +824,7 @@ async function hostLink(name,max){
   const drop=c=>{if(conns.get(c.peer)===c){conns.delete(c.peer);delete states[c.peer];send()}};
   peer.on("connection",c=>{
     c.on("open",()=>{
-      if(conns.size>=max-1||(name[0]==="q"&&s.go)){c.send({full:true});setTimeout(()=>c.close(),500);return}
+      if(conns.size>=max-1||(name[0]!=="c"&&s.go)){c.send({full:true});setTimeout(()=>c.close(),500);return}
       conns.set(c.peer,c);send();
     });
     c.on("data",d=>{if(conns.get(c.peer)===c&&d&&typeof d==="object"){states[c.peer]=d;send()}});
@@ -804,9 +852,9 @@ async function guestLink(name){
     close(){peer.destroy()}};
 }
 // quick match on the web: join the first waiting seat, or sit in an empty one
-async function quickPeer(alive){
+async function quickPeer(alive,queue){
   for(let i=0;i<20&&alive();i++){
-    const name="quick-"+i;
+    const name=queue+"-"+i;
     for(let tries=0;tries<2;tries++){
       try{return{...await hostLink(name,4),seat:i}}
       catch(e){if(e.code!=="unavailable-id")throw e}
@@ -828,11 +876,13 @@ function openOnline(){
 }
 async function connect(kind,code){
   leaveNet();const mine=++netTry,alive=()=>mine===netTry&&(cur==="online"||cur==="lobby");
-  const name=cleanName($("#oname").value);try{localStorage.setItem("unplumbed-name",$("#oname").value.trim())}catch(e){}
+  const ranked=kind==="ranked",queue=kind==="quick"||ranked;
+  const name=cleanName(ranked?me.name:$("#oname").value);
+  if(!ranked)try{localStorage.setItem("unplumbed-name",$("#oname").value.trim())}catch(e){}
   netSay("Connecting…");netBusy(true);
   try{
-    const link=inClaude?await claudeLink(kind==="quick"?"5:quick":"5:"+code,kind==="make")
-      :kind==="quick"?await quickPeer(alive):kind==="make"?await hostLink("c-"+code,4):await guestLink("c-"+code);
+    const link=inClaude?await claudeLink(queue?"6:"+kind:"6:"+code,kind==="make")
+      :await webLink(kind,code).catch(e=>{if(!queue)throw e;return quickPeer(alive,kind)});
     if(!alive())return link.close();
     N={link,kind,code,name,match:null,played:new Set(),seen:{},since:0,opened:performance.now(),auto:0,alive:{},hb:0,beat:0};
     link.set({nm:name,host:kind==="make",w:1,go:"",m:"",ans:[]});
@@ -842,10 +892,12 @@ async function connect(kind,code){
     netSay(e.code==="peer-unavailable"?"No room with that code. Check the letters."
       :e.code==="full"?"That room is full."
       :inClaude?"Online play couldn't connect in this view ("+(e.why||e.code||e.message)+"). Inside Claude it only works for signed-in people who can change this page's shared data. On a website it works for anyone."
-      :"Couldn't reach the matchmaking server ("+(e.code||e.message)+"). Check your connection and try again.");
+      :"Couldn't reach the matchmaking server ("+(e.code||e.message)+"). School or work Wi-Fi can block this. Try home Wi-Fi or a phone hotspot.");
   }
 }
-function leaveNet(){netTry++;clearInterval(netTimer);if(N){N.link.close();N=null}}
+// walking out of a ranked match costs the same as closing the page
+function forfeit(){if(G&&G.ranked&&me.pending){G.ranked=false;me.pending=false;me.rp=Math.max(0,me.rp-25);saveMe();showRank()}}
+function leaveNet(){forfeit();netTry++;clearInterval(netTimer);if(N){N.link.close();N=null}}
 const validGo=g=>g&&typeof g.id==="string"&&Array.isArray(g.ids)&&Array.isArray(g.qs)&&g.qs.length===5&&g.qs.every(i=>Number.isInteger(i)&&QS[i]);
 
 function netTick(){
@@ -874,23 +926,25 @@ function lobbyTick(ps){
   const start=ps.find(p=>validGo(p.s.go)&&p.s.go.ids.includes(N.link.id)&&!N.played.has(p.s.go.id));
   if(start)return beginOnline(start.s.go,ps);
   if(cur!=="lobby")return;
-  const quick=N.kind==="quick",waiting=ps.filter(p=>p.s.w).sort((a,b)=>a.id<b.id?-1:1),age=performance.now()-N.opened;
+  const ranked=N.kind==="ranked",quick=N.kind==="quick"||ranked,relay=inClaude||N.link.relay,age=performance.now()-N.opened;
+  // in a queue, skip anyone who has gone quiet so a closed tab can't hold up the match
+  const waiting=ps.filter(p=>p.s.w&&(!quick||!N.link.relay||p.id===N.link.id||performance.now()-N.alive[p.id].at<9000)).sort((a,b)=>a.id<b.id?-1:1);
   // alone in a later seat, or in one whose host has gone: queue again from the front
-  if(quick&&!inClaude&&age>8000&&waiting.length<2&&(!N.link.host||N.link.seat>0))return connect("quick");
-  // quick match inside Claude has no creator, so the lowest id among those waiting starts the game
-  const boss=quick&&inClaude?waiting[0]?.id===N.link.id:N.link.host;
+  if(quick&&!relay&&age>8000&&waiting.length<2&&(!N.link.host||N.link.seat>0))return connect(N.kind);
+  // a shared queue has no creator, so the lowest id among those waiting starts the game
+  const boss=quick&&relay?waiting[0]?.id===N.link.id:N.link.host;
   const hasHost=quick||N.link.host||ps.some(p=>p.s.host);
-  $("#ltitle").textContent=quick?"Finding players":"Room code";
+  $("#ltitle").textContent=ranked?"Ranked match":quick?"Finding players":"Room code";
   $("#lcode").textContent=quick?"":N.code;
   $("#llist").innerHTML=waiting.map((p,i)=>`<div class="line"><span class="who" style="color:${COLORS[i%4]}">${esc(cleanName(p.s.nm))}${p.id===N.link.id?" (you)":""}</span></div>`).join("");
   $("#lstart").classList.toggle("hide",quick||!N.link.host);
   $("#ltheme").classList.toggle("hide",quick||!N.link.host);
   $("#lstart").disabled=waiting.length<2;
   const lonely=quick&&waiting.length<2&&age>15000;
-  $("#lbot").classList.toggle("hide",!lonely);
+  $("#lbot").classList.toggle("hide",!lonely||ranked);
   $("#lmsg").textContent=
-    !hasHost?(age>15000?"Nobody is hosting that code. Check the letters.":"Looking for the room…")
-    :quick?(waiting.length>=2?"Match found. Starting…":lonely?"Nobody else is waiting right now. Stay here, or play a bot.":"Waiting for another player…")
+    !hasHost?(age>15000?"Can't find that room yet. Check the letters and that the host has the game open. School or work Wi-Fi can also block this.":"Looking for the room…")
+    :quick?(waiting.length>=2?"Match found. Starting…":lonely?(ranked?"Nobody else is waiting right now. Stay here, or go back and dive solo.":"Nobody else is waiting right now. Stay here, or play a bot."):"Waiting for another player…")
     :N.link.host?(waiting.length<2?"Send your friend this code.":"Ready when you are.")
     :"You're in. Waiting for the host to start.";
   if(quick&&boss&&waiting.length>=2){N.since=N.since||performance.now();if(performance.now()-N.since>3500)hostStart(waiting)}
@@ -898,13 +952,15 @@ function lobbyTick(ps){
 }
 function hostStart(waiting){
   N.since=0;
-  N.link.set({go:{id:N.link.id.slice(-8)+Date.now().toString(36),qs:pickQs("normal",$("#ltheme").classList.contains("hide")?null:themeCats($("#ltheme").value)),ids:waiting.slice(0,4).map(p=>p.id)}});
+  const qs=N.kind==="ranked"?pickQs("normal",null,true):pickQs("normal",$("#ltheme").classList.contains("hide")?null:themeCats($("#ltheme").value));
+  N.link.set({go:{id:N.link.id.slice(-8)+Date.now().toString(36),qs,ids:waiting.slice(0,4).map(p=>p.id)}});
 }
 function beginOnline(go,ps){
   N.match=go;N.played.add(go.id);N.seen={};N.mine=[];
   N.link.set({w:0,m:go.id,ans:[]});
   const rivals=go.ids.filter(id=>id!==N.link.id).slice(0,3).map((id,i)=>player(cleanName(ps.find(p=>p.id===id)?.s.nm),i+1,{id,remote:true}));
-  G={mode:"online",diff:"normal",players:[player("You",0),...rivals],qs:go.qs,round:0,turn:0,answers:[]};
+  G={mode:"online",ranked:N.kind==="ranked",diff:"normal",players:[player("You",0),...rivals],qs:go.qs,round:0,turn:0,answers:[]};
+  if(G.ranked){me.pending=true;saveMe()}
   nextTurn();
 }
 function onlineAnswered(it){
@@ -1072,6 +1128,7 @@ document.addEventListener("click",e=>{
     case"pass":chooseMode("pass");break;
     case"ranked":openRanked();break;
     case"rankgo":if(cur==="ranked")startRanked();break;
+    case"rankon":if(cur!=="ranked")break;me.name=$("#rname").value.trim().slice(0,14)||"Diver";saveMe();openOnline();connect("ranked");break;
     case"board":openBoard();break;
     case"modeback":show(pending.back);break;
     case"change":chooseMode(G.mode==="code"?"solo":G.mode,{level:G.level});break;

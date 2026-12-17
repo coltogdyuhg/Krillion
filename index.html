@@ -117,6 +117,10 @@ input:focus{box-shadow:0 0 0 4px rgba(110,242,196,.22),0 0 24px rgba(110,242,196
 #news{position:absolute;z-index:10;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:420px;margin:0 auto;background:#062a45;border:2px solid var(--sun);border-radius:20px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #news p{color:var(--ink);font-weight:800;margin-bottom:9px;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto}
 #news button{font-size:15px;padding:9px}
+#app.mininews #ask{padding-top:calc(env(safe-area-inset-top) + 68px)}
+#news.mini{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:30px;top:calc(env(safe-area-inset-top) + 4px)}
+#news.mini p{flex:1;margin:0;font-size:14px;text-align:left;max-height:3.9em}
+#news.mini .row{flex:none}#news.mini #newsreload{display:none}#news.mini #newsok{font-size:13px;padding:6px 14px}
 #credit{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #live{align-self:center;font-weight:800;font-size:14px;color:var(--mint);background:var(--glass);border-radius:20px;padding:3px 12px}
 #skins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1700,17 +1704,23 @@ let news=null;
 const newsSeen=()=>{try{return localStorage.getItem("unplumbed-news")}catch{return null}};
 let dismissed=newsSeen();
 function drawNews(){
-  const busy=["ask","dive","hand","owner"].includes(cur);   // never cover a round
-  const on=!busy&&news&&news.text&&String(news.id)!==dismissed;
+  const playing=["ask","dive","hand"].includes(cur);   // during a round: a slim strip, clock and typing carry on
+  const id=news&&String(news.id);
+  const on=cur!=="owner"&&news&&news.text&&id!==dismissed&&!(playing&&id===hushed);
   $("#news").classList.toggle("hide",!on);
+  $("#news").classList.toggle("mini",playing);
+  $("#app").classList.toggle("mininews",!!on&&playing);   // move the round down so nothing is covered
   if(on)$("#newstext").textContent=news.text;
 }
-function closeNews(){dismissed=String(news.id);try{localStorage.setItem("unplumbed-news",dismissed)}catch{}drawNews()}
+let hushed="";   // closed mid-game only: it comes back afterwards with the Refresh button
+function closeNews(){if(["ask","dive","hand"].includes(cur)){hushed=String(news.id);return drawNews()}dismissed=String(news.id);try{localStorage.setItem("unplumbed-news",dismissed)}catch{}drawNews()}
 let visitor="";
 try{visitor=localStorage.getItem("unplumbed-visitor")||""}catch{}
 if(!/^[a-z0-9]{8,20}$/.test(visitor)){visitor=(Math.random().toString(36)+"00000000").slice(2,14);try{localStorage.setItem("unplumbed-visitor",visitor)}catch{}}
+let asked=0;
 async function getNews(){               // the latest message, and how many games are open
   if(inClaude||document.hidden)return;
+  asked=Date.now();
   try{
     const r=await fetch("/api/announce?me="+visitor,{cache:"no-store"});if(!r.ok)return;
     news=await r.json();drawNews();
@@ -1725,13 +1735,14 @@ async function sendNews(text){
   say("Sending…");
   try{
     const r=await fetch("/api/announce",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code,text})});
-    if(r.ok){$("#otext").value="";say(text?"Sent. Everyone sees it within a minute.":"Message taken down.");getNews()}
+    if(r.ok){$("#otext").value="";say(text?"Sent. Most open games get it in a few seconds.":"Message taken down.");ping();getNews()}
     else say({403:"Wrong code.",429:"Too many tries. Wait up to an hour.",500:"Add ADMIN_CODE in Netlify, then redeploy.",404:"The sender isn't set up on the site yet."}[r.status]||"That didn't send. Try again.");
   }catch{say("That didn't send. Check your connection.")}
 }
 $("#osend").addEventListener("click",()=>{const t=$("#otext").value.trim();t?sendNews(t):$("#omsg").textContent="Type a message first."});
 $("#oclear").addEventListener("click",()=>sendNews(""));
 $("#newsok").addEventListener("click",closeNews);
+$("#news").addEventListener("mousedown",e=>e.preventDefault());   // tapping it must not close the keyboard
 $("#newsreload").addEventListener("click",()=>{closeNews();location.reload()});
 $("#owner [data-go=home]").addEventListener("click",()=>{$("#ocode").value="";$("#omsg").textContent=""});
 let taps=[];
@@ -1740,8 +1751,25 @@ $("#credit").addEventListener("click",()=>{                 // the secret door: 
   if(taps.length>=5){taps=[];show("owner")}
 });
 document.addEventListener("visibilitychange",getNews);
-setInterval(getNews,45000);
+// instant delivery: a wake-up ping over the free relays. It carries no text; each game then asks the server.
+const pings=[];let pinged=0,pingTimer=0;
+function woken(){               // never more than one extra request every 10 seconds, whoever is pinging
+  if(!pingTimer)pingTimer=setTimeout(()=>{pingTimer=0;pinged=Date.now();getNews()},Math.max(0,pinged+10000-Date.now()));
+}
+async function listenForPings(){
+  if(inClaude)return;
+  try{await loadLib(NET.src)}catch{return}
+  for(const url of NET.brokers){
+    const c=window.mqtt.connect(url,{clientId:"upn"+newId()+newId(),connectTimeout:8000,reconnectPeriod:15000,keepalive:30});
+    c.on("connect",()=>c.subscribe("unplumbed/news/v1"));
+    c.on("error",()=>{});c.on("message",woken);pings.push(c);
+  }
+}
+const ping=()=>pings.forEach(c=>{if(c.connected)c.publish("unplumbed/news/v1","1")});
+// with no relay (a school may block them) ask the server every 15 seconds instead of every 45
+setInterval(()=>{if(Date.now()-asked>=(pings.some(c=>c.connected)?44000:14000))getNews()},5000);
 getNews();
+listenForPings();
 
 $("#bugform").addEventListener("submit",e=>{
   e.preventDefault();

@@ -151,7 +151,7 @@ input:focus{box-shadow:0 0 0 4px rgba(110,242,196,.22),0 0 24px rgba(110,242,196
   <div class="big" id="lcode" style="letter-spacing:.2em;user-select:text"></div>
   <div class="card" id="llist"></div>
   <p id="lmsg" aria-live="polite"></p>
-  <input id="ltheme" class="hide" maxlength="30" placeholder="Theme, like sports (optional)" autocomplete="off" enterkeyhint="done">
+  <input id="ltheme" class="hide" maxlength="30" placeholder="Any theme, like roller coasters" autocomplete="off" enterkeyhint="done">
   <p id="lthememsg" aria-live="polite" style="color:var(--sun)"></p>
   <button class="go" data-act="lstart" id="lstart">Start game</button>
   <button data-go="botpick" id="lbot" class="hide">Play a bot instead</button>
@@ -167,7 +167,7 @@ input:focus{box-shadow:0 0 0 4px rgba(110,242,196,.22),0 0 24px rgba(110,242,196
 <section class="screen" id="ranked"><div class="col">
   <h2>Ranked dive</h2>
   <div class="card" style="text-align:center"><div class="big" id="div"></div><p id="rp"></p></div>
-  <p>Plain questions with no letter rules, and no hints. Online, beat the other players to gain points. Solo, beat your division's target depth. Leaving costs 25.</p>
+  <p>No themes and no hints. Online, beat the other players to gain points. Solo, beat your division's target depth. Leaving costs 25.</p>
   <input id="rname" maxlength="14" placeholder="Your leaderboard name" autocomplete="off">
   <p style="font-size:13px">Your name and score can be seen by others who open this game.</p>
   <button class="go" data-act="rankon">Ranked online<small>Match with another player</small></button>
@@ -186,7 +186,7 @@ input:focus{box-shadow:0 0 0 4px rgba(110,242,196,.22),0 0 24px rgba(110,242,196
 
 <section class="screen" id="mode"><div class="col">
   <h2>How hard?</h2>
-  <input id="theme" maxlength="30" placeholder="Theme, like sports (optional)" autocomplete="off" enterkeyhint="done">
+  <input id="theme" maxlength="30" placeholder="Any theme, like roller coasters" autocomplete="off" enterkeyhint="done">
   <p id="thememsg" aria-live="polite" style="color:var(--sun)"></p>
   <button data-diff="easy"><span style="color:#6ef2c4">EASY &#9679;&#9675;&#9675;</span><small>35 seconds. Easier questions. Hints.</small><small id="best-easy"></small></button>
   <button data-diff="normal"><span style="color:#ffd166">NORMAL &#9679;&#9679;&#9675;</span><small>25 seconds. All kinds of questions.</small><small id="best-normal"></small></button>
@@ -339,7 +339,7 @@ const MORE2=[
 ["Name an emotion or feeling",["Happy~Happiness;Sad~Sadness;Angry~Anger","Excited~Excitement;Scared~Fear;Love;Surprise;Disgust","Joy;Nervous;Anxiety;Jealousy;Boredom;Embarrassment;Pride;Calm;Confusion","Shame;Guilt;Envy;Hope;Gratitude;Loneliness;Frustration;Relief;Curiosity;Disappointment;Contentment;Amusement;Awe;Nostalgia;Regret","Schadenfreude;Melancholy;Ennui;Elation;Euphoria;Dread;Apathy;Ambivalence;Indignation;Resentment;Contempt;Remorse;Longing;Yearning;Wistfulness;Serenity;Tranquility;Bliss;Ecstasy;Exasperation;Irritation;Fury;Wrath;Terror;Panic;Apprehension;Trepidation;Despair;Grief;Sorrow;Misery;Woe;Gloom;Glee;Delight;Mirth;Zeal;Enthusiasm;Compassion;Empathy;Sympathy;Pity;Admiration;Adoration;Affection;Infatuation;Lust;Vulnerability;Insecurity;Humiliation;Mortification;Bewilderment;Perplexity;Astonishment;Vigilance;Suspicion;Paranoia;Restlessness;Defiance;Outrage;Sonder;Saudade;Hiraeth;Fernweh;Limerence;Compersion"]]
 ];
 
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/\bst\b\.?/g,"saint").replace(/[^a-z0-9 ]+/g," ").replace(/\bthe\b/g," ").replace(/\s+/g,"");
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/&/g," and ").replace(/grey/g,"gray").replace(/\bst\b\.?/g,"saint").replace(/[^a-z0-9 ]+/g," ").replace(/\bthe\b/g," ").replace(/\s+/g,"");
 /* brands, chains and everyday things. groups: banned | common | uncommon | rare | niche | one in a trillion */
 const MORE3=[
 ["Name a theme park chain",["Disney~Disneyland~Disney World;Universal~Universal Studios","Six Flags;Legoland;SeaWorld~Sea World","Cedar Fair~Cedar Point;Busch Gardens;Merlin~Merlin Entertainments","Knott's~Knott's Berry Farm;Great Wolf Lodge;Herschend~Silver Dollar City~Dollywood;Europa Park;Parques Reunidos;Fantawild~Fantawild Adventure","Happy Valley;Chimelong;Compagnie des Alpes;Palace Entertainment;Sesame Place;Peppa Pig Theme Park;Kennywood;Plopsaland~Plopsa","Looping Group;Aspro Parks;Wanda~Wanda Theme Park;Songcheng;OCT~OCT Parks"]],
@@ -417,34 +417,53 @@ const ULTRA=[
 "Graupel;Virga;Derecho;Haboob;Mizzle;Petrichor","Teaberry;Tiger Tail;Gianduja;Fior di Latte;Spumoni","Saudade;Hiraeth;Fernweh;Compersion;Sonder;Limerence"];   // later topics carry their own trillion group
 ULTRA.forEach((names,i)=>{const set=names.split(";").map(norm);QS[i].list.forEach(it=>{if((it.tier===5||it.tier===6)&&it.keys.some(k=>set.includes(k)))it.tier=7})});
 
-/* ---------- twists: the same topics with a rule on the spelling ---------- */
 const BASES=QS.length;
 QS.forEach((x,i)=>x.cat=i);
-const letters=n=>norm(n).length;
-const RULES=[
-  ...[..."abcdefghijklmnopqrstuvwxyz"].map(c=>["starts with "+c.toUpperCase(),k=>k[0]===c]),
-  ...[..."abcdefghiklmnoprstuwxy"].map(c=>["ends with "+c.toUpperCase(),k=>k.endsWith(c)]),
-  ...[3,4,5,6,7,8,9,10,11,12].map(n=>["exactly "+n+" letters",k=>k.length===n]),
-  ...[..."jkqvwxyz"].map(c=>["has a "+c.toUpperCase()+" in it",k=>k.includes(c)]),
-  ["has a double letter",k=>/([a-z])\1/.test(k)]
-];
-for(let c=0;c<BASES;c++){
-  const base=QS[c];
-  for(const[rule,fits]of RULES){
-    const list=[];
-    for(const it of base.list){
-      const alts=it.alts.filter((a,n)=>(n===0||!/^[A-Z0-9]{2,4}$/.test(a))&&fits(norm(a)));   // USA or UK never counts for a letter rule
-      if(alts.length)list.push({...it,alts,keys:alts.map(norm),name:alts[0]});
-    }
-    if(list.filter(i=>i.tier>0).length>=4)QS.push({text:base.text+" ("+rule+")",base:base.text,rule,cat:c,list});
+// deeper answers, so unusual but right ones are accepted (rarest last)
+const EXTRA={
+"Name a color":"Light Blue;Dark Blue;Sky Blue;Navy Blue;Baby Blue;Royal Blue;Hot Pink;Dark Green;Light Green;Lime Green;Forest Green;Neon Green;Lemon;Grape;Cherry;Chocolate;Coffee;Caramel;Mocha;Snow;Midnight Blue;Electric Blue;Powder Blue;Steel Blue;Cornflower Blue;Ice Blue;Ocean Blue;Denim;Aquamarine;Aqua Blue;Robin Egg Blue~Robins Egg Blue;Tiffany Blue;Cadet Blue;Dodger Blue;Carolina Blue;Columbia Blue;Oxford Blue;Cambridge Blue;Persian Blue;Egyptian Blue;Yale Blue;Duke Blue;Berry Blue;Kelly Green;Hunter Green;Olive Green;Army Green;Sea Green;Pine Green;Mint Green;Sage Green;Seafoam Green;Emerald Green;Moss;Moss Green;Fern;Pistachio;Avocado;Shamrock;Spring Green;Pear;Asparagus;Artichoke;Celery;Jungle Green;British Racing Green;Hooker's Green;Paris Green;Harlequin;Brunswick Green;Blue Green;Yellow Green;Yellow Orange;Red Orange;Red Violet;Blue Violet;Brick Red;Blood Red;Fire Engine Red;Cherry Red;Rose Gold;Candy Apple Red;Cardinal;Cinnabar;Garnet;Oxblood;Sangria;Claret;Merlot;Cordovan;Venetian Red;Indian Red;Alizarin~Alizarin Crimson;Rosewood;Raspberry;Strawberry;Watermelon;Cranberry;Mulberry;Boysenberry;Eggplant~Aubergine;Grape Purple;Lavender Blush;Thulian Pink;Bubblegum~Bubble Gum;Carnation Pink;Salmon Pink;Baby Pink;Blush Pink;Dusty Rose;Old Rose;Rose Quartz;Flamingo;Punch;Shocking Pink;Cotton Candy;Iris;Royal Purple;Tyrian Purple;Imperial Purple;Lilac Purple;Violet Red;Phlox;Mountbatten Pink;Fandango;Amethyst;Pansy;Orchid Pink;Pumpkin;Carrot Orange;Burnt Orange;Burnt Sienna;Raw Sienna;Burnt Umber;Raw Umber;Persimmon;Cantaloupe;Melon;Papaya Whip;Mango;Marigold;Goldenrod;Canary Yellow~Canary;Lemon Yellow;Banana;Butter;Butterscotch;Honey;Flax;Straw;Maize;Corn;Jonquil;Sunglow;Dandelion;School Bus Yellow;Aureolin;Naples Yellow;Indian Yellow;Stil de Grain;Arylide Yellow;Orpiment;Eggshell;Off White;Pearl;Linen;Bone;Parchment;Vanilla;Navajo White;Antique White;Ghost White;Seashell;Old Lace;Cornsilk;Bisque;Almond;Blanched Almond;Magnolia;Cosmic Latte;Platinum;Pewter;Gunmetal;Ash Gray;Silver Gray;Slate Gray;Dim Gray;Dark Gray;Light Gray;Smoke;Stone;Cinereous;Jet~Jet Black;Ebony Black;Obsidian;Licorice;Raisin Black;Outer Space;Eigengrau;Vantablack;Camel;Chestnut;Cinnamon;Hazel;Walnut;Peru;Wenge;Liver;Sandy Brown;Desert Sand;Terracotta~Terra Cotta;Clay;Brick;Adobe;Cocoa;Hazelnut;Toffee;Fulvous;Drab;Fallow;Beaver;Coyote Brown;Van Dyke Brown;Bistre;Caput Mortuum;Mummy Brown;Lapis Lazuli;Lapis;Turquoise Blue;Verdant;Capri;Celeste;Cerulean Blue;Sapphire Blue;Zomp;Skobeloff;Caribbean Green;Myrtle;Reseda;Feldspar;Chrysoprase;Peridot;Citrine;Topaz;Opal;Moonstone;Titanium White;Cadmium Red;Cadmium Yellow;Phthalo Blue;Phthalo Green;Quinacridone;Gainsboro;Moccasin;Chiffon~Lemon Chiffon;Honeydew;Mint Cream;Azure Mist;Alice Blue;Thistle Pink;Medium Aquamarine;Rebecca Purple;Misty Rose;Peach Puff;Tomato;Orange Red;Deep Sky Blue;Razzmatazz;Razzle Dazzle Rose;Jazzberry Jam;Macaroni and Cheese;Wild Strawberry;Mauvelous;Inchworm;Screamin Green;Atomic Tangerine;Purple Mountains Majesty;Timberwolf;Manatee;Cerise Pink;Nadeshiko Pink;Amaranth Pink;Ruddy;Folly;Rufous;Ferruginous;Tawny;Sinopia;Gules;Vert;Sable;Tenne;Murrey;Lovat;Mazarine;Pervenche;Atrovirens;Nacarat;Aurora;Bleu de France;Caesious;Smaragdine;Wheat;Lion;Blond~Blonde",
+"Name a dog breed":"Australian Cattle Dog~Blue Heeler;Cardigan Welsh Corgi;Pembroke Welsh Corgi;Miniature Schnauzer;Giant Schnauzer;English Bulldog;American Bulldog;Miniature Poodle;Toy Poodle;Goldendoodle;Labradoodle;Cockapoo;Maltipoo;Puggle;English Springer Spaniel;Springer Spaniel;Brittany Spaniel;Irish Terrier;Fox Terrier;Rat Terrier;Norfolk Terrier;Norwich Terrier;Border Terrier;Kerry Blue Terrier;Welsh Terrier;Silky Terrier;Australian Terrier;Manchester Terrier;Lakeland Terrier;Sealyham Terrier;Skye Terrier;Dandie Dinmont Terrier;Glen of Imaal Terrier;Wheaten Terrier;Toy Fox Terrier;Tibetan Terrier;Tibetan Spaniel;Norwegian Elkhound;Black and Tan Coonhound;Redbone Coonhound;Bluetick Coonhound;Treeing Walker Coonhound;Plott Hound;English Foxhound;American Foxhound;Deerhound~Scottish Deerhound;Ibizan Hound;Cirneco dell Etna;Canaan Dog;Carolina Dog;New Guinea Singing Dog;Thai Ridgeback;Kai Ken;Shikoku;Kishu Ken;Hokkaido;Jindo;Tosa~Tosa Inu;Boerboel;Fila Brasileiro;Presa Canario;Neapolitan Mastiff;Dogue de Bordeaux~French Mastiff;Spanish Mastiff;Caucasian Shepherd;Kangal;Akbash;Maremma;Tornjak;Estrela Mountain Dog;Greater Swiss Mountain Dog;Entlebucher;Appenzeller;Beauceron;Berger Picard;Pumi;Schipperke;Lowchen;Bolognese;Russian Toy;Black Russian Terrier;Spinone Italiano;Bracco Italiano;German Shorthaired Pointer;German Wirehaired Pointer;Wirehaired Pointing Griffon;Clumber Spaniel;Field Spaniel;Sussex Spaniel;Boykin Spaniel;American Water Spaniel;Irish Water Spaniel;Welsh Springer Spaniel;Chesapeake Bay Retriever;Flat Coated Retriever;Curly Coated Retriever;Nova Scotia Duck Tolling Retriever~Toller;Lagotto Romagnolo;Barbet;Stabyhoun;Norwegian Buhund;Icelandic Sheepdog;Swedish Vallhund;Karelian Bear Dog;Peruvian Inca Orchid",
+"Name a fruit":"Blood Orange;Green Apple;Crabapple;Red Currant;Black Currant;White Currant;Damson;Greengage;Mirabelle;Pluot;Aprium;Tayberry;Loganberry;Dewberry;Salmonberry;Wineberry;Thimbleberry;Juneberry~Serviceberry;Saskatoon Berry;Chokeberry~Aronia;Chokecherry;Goji Berry;Barberry;Bilberry;Crowberry;Hawthorn;Rosehip;Sea Buckthorn;Jujube;Sugar Apple~Sweetsop;Custard Apple;Atemoya;Guanabana;Mamey~Mamey Sapote;Black Sapote;White Sapote;Canistel;Star Apple;Santol;Langsat;Duku;Wax Apple;Rose Apple;Java Plum;Jambul;Pulasan;Cempedak;Marang;Bael;Wood Apple;Karonda;Amla~Gooseberry Indian;Carambola;Bilimbi;Kiwifruit;Hardy Kiwi;Calamansi;Kaffir Lime;Key Lime;Meyer Lemon;Citron;Buddhas Hand;Bergamot;Sudachi;Finger Lime;Tangelo;Mandarine;Cactus Pear;Pitaya;Naranjilla~Lulo;Pepino;Tamarillo;Cape Gooseberry~Golden Berry;Ground Cherry;Horned Melon;Bitter Melon;Galia Melon;Canary Melon;Casaba;Cupuacu;Camu Camu;Surinam Cherry;Acerola;Cornelian Cherry;Monstera Deliciosa;Safou;Imbe",
+"Name an animal":"Polar Bear;Grizzly Bear;Black Bear;Coyote;Jackal;Meercat;Guinea Pig;Gerbil;Rat;Mule;Ox;Bull;Lamb;Boar;Bobcat;Snow Leopard;Clouded Leopard;Black Panther~Panther;Puma;Mountain Lion;Sand Cat;Manul~Pallas Cat;Fishing Cat;Margay;Arctic Fox;Fennec Fox;Maned Wolf;African Wild Dog;Raccoon Dog;Honey Badger;Stoat;Mink;Sable;Marten;Polecat;Fisher;Tayra;Grison;Kinkajou;Cacomistle;Olinguito;Sun Bear;Sloth Bear;Spectacled Bear;Proboscis Monkey;Howler Monkey;Spider Monkey;Capuchin;Macaque;Marmoset;Tamarin;Colobus;Langur;Siamang;Loris;Slow Loris;Galago~Bush Baby;Potto;Sifaka;Indri;Wallaby;Quoll;Dunnart;Tree Kangaroo;Potoroo;Bettong;Wallaroo;Muskrat;Nutria~Coypu;Gopher;Prairie Dog;Groundhog~Woodchuck;Lemming;Dormouse;Agouti;Paca;Mara;Viscacha;Degu;Naked Mole Rat;Springhare;Flying Squirrel;Jackrabbit;Hare;Anteater;Tamandua;Peccary~Javelina;Babirusa;Chevrotain;Duiker;Dik Dik;Klipspringer;Impala;Eland;Bongo;Sitatunga;Gemsbok;Addax;Gerenuk;Hartebeest;Topi;Waterbuck;Reedbuck;Saola;Serow;Goral;Chamois;Tahr;Mouflon;Argali;Bighorn Sheep;Musk Ox;Pronghorn;Caribou;Wapiti;Sambar;Chital;Axis Deer;Tufted Deer;Water Deer;Pudu;Bactrian Camel;Dromedary;Onager;Kiang;Quagga;Aurochs;Banteng;Kouprey;Anoa;Tamaraw;Desman;Tenrec;Sengi~Elephant Shrew;Treeshrew;Aardwolf;Falanouc;Kusimanse",
+"Name a bird":"Bald Eagle;Barn Owl;Snowy Owl;Mallard;Rooster;Hen;Peafowl;Guinea Fowl;Grouse;Ptarmigan;Woodcock;Snipe;Rail;Crake;Jacana;Oystercatcher;Stilt;Godwit;Whimbrel;Dunlin;Knot;Turnstone;Phalarope;Dotterel;Noddy;Skimmer;Auk;Razorbill;Murre~Guillemot;Kittiwake;Fulmar;Anhinga~Snakebird;Darter;Tropicbird;Limpkin;Trumpeter;Seriema;Bustard;Sunbittern;Kagu;Mesite;Sandgrouse;Koel;Ani;Coucal;Frogmouth;Oilbird;Treeswift;Mousebird;Jacamar;Puffbird;Toucanet;Aracari;Honeyguide;Piculet;Wryneck;Flicker;Sapsucker;Broadbill;Pitta;Ovenbird;Woodcreeper;Antbird;Tapaculo;Flycatcher;Phoebe;Kingbird;Becard;Bowerbird;Bird of Paradise;Honeyeater;Fairywren;Pardalote;Butcherbird;Currawong;Whipbird;Sittella;Monarch;Fantail;Jay;Jackdaw;Rook;Chough;Nutcracker;Treepie;Titmouse;Penduline Tit;Babbler;Laughingthrush;White Eye;Goldcrest;Kinglet;Gnatcatcher;Dipper;Catbird;Thrasher;Oxpecker;Flowerpecker;Spiderhunter;Sugarbird;Waxbill;Munia;Whydah;Indigobird;Accentor;Dunnock;Siskin;Linnet;Redpoll;Crossbill;Bullfinch;Goldfinch;Chaffinch;Hawfinch;Longspur;Junco;Towhee;Meadowlark;Bobolink;Cowbird;Grackle;Honeycreeper;Iiwi;Dacnis;Euphonia;Goshawk;Sparrowhawk;Harpy Eagle;Lammergeier~Bearded Vulture;Hobby;Gyrfalcon;Peregrine;Dodo;Moa",
+"Name something that lives in the sea":"Sea Horse;Hermit Crab;King Crab;Spider Crab;Crayfish;Langoustine;Cockle;Whelk;Periwinkle;Sea Slug;Sea Hare;Sea Butterfly;Sea Angel;Sea Squirt;Tunicate;Pyrosome;Larvacean;Bryozoan;Hydroid;Sea Fan;Brain Coral;Fire Coral;Zoanthid;Basket Star;Sea Lily;Sea Biscuit;Heart Urchin;Peanut Worm;Acorn Worm;Arrow Worm;Ribbon Worm;Flatworm;Fireworm;Feather Duster Worm;Tube Worm;Zombie Worm;Lancelet;Sea Otter;Elephant Seal;Leopard Seal;Fur Seal;Humpback Whale;Blue Whale;Sperm Whale;Minke Whale;Fin Whale;Pilot Whale;Vaquita;Great White Shark;Tiger Shark;Bull Shark;Nurse Shark;Thresher Shark;Mako Shark;Lemon Shark;Megamouth Shark;Frilled Shark;Greenland Shark;Cookiecutter Shark;Wobbegong;Skate;Eagle Ray;Guitarfish;Electric Ray;Sea Bass;Bream;Perch;Herring;Pollock;Haddock;Hake;Monkfish;John Dory;Mahi Mahi;Sailfish;Amberjack;Trevally;Pompano;Bonefish;Needlefish;Flying Fish;Surgeonfish;Tang;Rabbitfish;Moorish Idol;Boxfish;Cowfish;Porcupinefish;Filefish;Scorpionfish;Gurnard;Frogfish;Batfish;Toadfish;Clingfish;Hatchetfish;Stargazer;Sand Lance;Mudskipper;Garden Eel;Snipe Eel;Ribbonfish;Opah;Louvar;Remipede;Ostracod;Seed Shrimp;Skeleton Shrimp;Pistol Shrimp;Cleaner Shrimp;Blue Dragon;Yeti Crab;Giant Squid;Colossal Squid;Blue Ringed Octopus;Mimic Octopus;Argonaut;Ram's Horn Squid",
+"Name an insect or bug":"Honeybee;Yellow Jacket;Black Widow;Daddy Long Legs;Roly Poly~Pill Bug;Glowworm;June Bug;Junebug;Japanese Beetle;Ground Beetle;Tiger Beetle;Rove Beetle;Click Beetle;Longhorn Beetle;Carpet Beetle;Blister Beetle;Jewel Beetle;Goliath Beetle;Hercules Beetle;Bombardier Beetle;Whirligig Beetle;Diving Beetle;Weta;Mole Cricket;Camel Cricket;Jerusalem Cricket;Cave Cricket;Water Scorpion;Giant Water Bug;Shield Bug;Squash Bug;Boxelder Bug;Kissing Bug;Leaf Beetle;Potato Beetle;Boll Weevil;Carpenter Ant;Fire Ant;Army Ant;Leafcutter Ant;Bullet Ant;Carpenter Bee;Mason Bee;Mud Dauber;Cicada Killer;Tarantula Hawk;Ichneumon Wasp;Gall Wasp;Fig Wasp;Fairyfly;Monarch Butterfly;Swallowtail;Luna Moth;Atlas Moth;Hawk Moth;Silkworm;Inchworm;Woolly Bear;Bagworm;Strepsiptera;Zorapteran;Ice Crawler;Gladiator Insect;Bristletail;Firebrat;Proturan;Dipluran;Pseudoscorpion;Whip Spider;Camel Spider;Jumping Spider;Wolf Spider;Orb Weaver;Brown Recluse;Chigger;Mite;Dust Mite;Symphylan",
+"Name a reptile or amphibian":"Box Turtle;Painted Turtle;Red Eared Slider;Map Turtle;Mud Turtle;Musk Turtle;Galapagos Tortoise;Sulcata;Leopard Tortoise;Green Sea Turtle;Ridley;Flatback;Nile Crocodile;Saltwater Crocodile;American Alligator;Chinese Alligator;False Gharial;Leopard Gecko;Crested Gecko;Tokay Gecko;Day Gecko;Blue Tongue Skink;Glass Snake;Legless Lizard;Worm Lizard;Fence Lizard;Collared Lizard;Chuckwalla;Water Dragon;Marine Iguana;Flying Dragon;Caiman Lizard;Armadillo Lizard;Shingleback;Green Mamba;Death Adder;Tiger Snake;Brown Snake;Puff Adder;Gaboon Viper;Saw Scaled Viper;Russells Viper;Copperhead Snake;Water Moccasin;Tree Boa;Emerald Tree Boa;Ball Python;Burmese Python;Reticulated Python;Sand Boa;Rubber Boa;Ringneck Snake;Indigo Snake;Coachwhip;Racer;Vine Snake;Sea Snake;Blind Snake;Thread Snake;Fire Salamander;Tiger Salamander;Mole Salamander;Hellbender Salamander;Giant Salamander;Waterdog;Red Eft;Spring Peeper;Poison Frog;Leopard Frog;Wood Frog;Rain Frog;Flying Frog;Hairy Frog;Purple Frog;Axolotls;Natterjack;Midwife Toad;Fire Bellied Toad",
+"Name a dinosaur":"Tyrannosaurus;Raptor;Ichthyovenator;Irritator;Oxalaia;Abelisaurus;Aucasaurus;Rajasaurus;Rugops;Skorpiovenator;Masiakasaurus;Noasaurus;Cryolophosaurus;Monolophosaurus;Sinraptor;Yangchuanosaurus;Neovenator;Fukuiraptor;Megaraptor;Australovenator;Appalachiosaurus;Dryptosaurus;Alioramus;Qianzhousaurus;Guanlong;Dilong;Eotyrannus;Ornitholestes;Coelurus;Scipionyx;Alvarezsaurus;Mononykus;Shuvuuia;Beipiaosaurus;Nothronychus;Falcarius;Caudipteryx;Citipati;Anzu;Gigantoraptor;Incisivosaurus;Sinornithosaurus;Dromaeosaurus;Saurornitholestes;Austroraptor;Buitreraptor;Anchiornis;Mei;Stenonychosaurus;Zhenyuanlong;Riojasaurus;Massospondylus;Lufengosaurus;Thecodontosaurus;Vulcanodon;Shunosaurus;Omeisaurus;Cetiosaurus;Barosaurus;Dicraeosaurus;Europasaurus;Giraffatitan;Sauroposeidon;Alamosaurus;Saltasaurus;Rapetosaurus;Futalognkosaurus;Puertasaurus;Huayangosaurus;Miragaia;Tuojiangosaurus;Scelidosaurus;Scutellosaurus;Gastonia;Polacanthus;Sauropelta;Nodosaurus;Edmontonia;Borealopelta;Panoplosaurus;Zuul;Pinacosaurus;Saichania;Heterodontosaurus;Lesothosaurus;Hypsilophodon;Tenontosaurus;Camptosaurus;Dryosaurus;Muttaburrasaurus;Ouranosaurus;Gryposaurus;Kritosaurus;Saurolophus;Shantungosaurus;Olorotitan;Tsintaosaurus;Hadrosaurus;Stygimoloch;Dracorex;Stegoceras;Homalocephale;Yinlong;Leptoceratops;Zuniceratops;Einiosaurus;Achelousaurus;Kosmoceratops;Diabloceratops;Nasutoceratops;Pentaceratops;Anchiceratops;Arrhinoceratops;Regaliceratops;Kulindadromeus",
+"Name a kind of tree":"Pine Tree;Japanese Maple;Red Maple;Sugar Maple;White Oak;Red Oak;Weeping Willow;Douglas Fir;Blue Spruce;Ponderosa Pine;Bristlecone Pine;Bald Cypress;Dawn Redwood;Tulip Tree~Tulip Poplar;Black Walnut;Butternut;Horse Chestnut;Ironbark;Jarrah;Karri;Gum Tree;Paperbark;Banksia;Wattle;Ohia;Koa;Kukui;Ceiba;Guanacaste;Flamboyant~Royal Poinciana;Golden Shower Tree;Silk Floss;Sausage Tree;Cannonball Tree;Bottle Tree;Quiver Tree;Marula;Mopane;Iroko;Sapele;Wenge;Padauk;Purpleheart;Lignum Vitae;Greenheart;Zelkova;Hackberry;Mulga;Pagoda Tree;Katsura;Paulownia~Empress Tree;Smoke Tree;Fringe Tree;Redbud;Crape Myrtle;Camphor;Cinnamon;Clove;Nutmeg;Allspice;Bay Laurel;Carob;Pawpaw;Guava;Avocado;Mango;Papaya;Lychee;Longan;Loquat;Quince;Medlar;Hawthorn Tree;Serviceberry;Sumac;Tamarack;Araucaria;Cryptomeria;Arborvitae~Thuja;Yellowwood;Silverbell;Sourwood;Persian Ironwood;Strawberry Tree;Rainbow Eucalyptus;Wollemi Pine;Manchineel",
+"Name a flower":"Water Lily;Baby's Breath;Apple Blossom;Plum Blossom;Daylily;Tiger Lily;Easter Lily;Stargazer Lily;Mum;Sweet William;Dianthus;Pink;Periwinkle;Vinca;Portulaca;Celosia;Cockscomb;Amaranth;Gomphrena;Ageratum;Nigella~Love in a Mist;Nemesia;Diascia;Torenia;Calibrachoa;Lantana;Heliotrope;Borage;Forsythia;Mimosa;Lily of the Valley;Solomons Seal;Trillium;Lady Slipper;Jack in the Pulpit;Bloodroot;Hepatica;Trout Lily;Shooting Star;Bluebonnet;Indian Paintbrush;Gaillardia~Blanket Flower;Coreopsis;Rudbeckia;Liatris~Blazing Star;Goldenrod;Joe Pye Weed;Milkweed;Bee Balm;Catmint;Penstemon;Beardtongue;Lungwort;Astilbe;Heuchera;Hosta;Monkshood;Globe Flower;Trollius;Pasque Flower;Saxifrage;Sedum;Thrift;Soapwort;Campion;Catchfly;Mallow;Toadflax;Speedwell;Veronica;Scabiosa;Pincushion Flower;Candytuft;Wallflower;Honesty;Stephanotis;Hoya;Plumeria;Ixora;Heliconia;Ginger Lily;Gloriosa;Clivia;Nerine;Eremurus;Fritillary;Scilla;Muscari~Grape Hyacinth;Chionodoxa;Winter Aconite;Witch Hazel;Daphne;Weigela;Deutzia;Spirea;Titan Arum;Ghost Orchid;Jade Vine;Passionflower;Franklinia",
+"Name a vegetable":"Bell Pepper;Green Pepper;Sweet Corn;Green Onion;Snow Pea;Snap Pea;String Bean;Lima Bean;Fava Bean;Edamame;Butternut Squash;Acorn Squash;Spaghetti Squash;Pattypan;Chayote;Courgette;Gherkin;Iceberg Lettuce;Romaine;Endive;Escarole;Frisee;Radicchio;Arugula~Rocket;Watercress;Mizuna;Mustard Greens;Collard Greens;Turnip Greens;Beet Greens;Swiss Chard;Sorrel;Purslane;Amaranth Leaves;Callaloo;Bok Choy;Napa Cabbage;Gai Lan;Choy Sum;Tatsoi;Romanesco;Broccolini;Broccoli Rabe;Kohlrabi;Celeriac;Parsnip;Rutabaga~Swede;Salsify;Scorzonera;Burdock;Daikon;Horseradish;Wasabi;Jicama;Cassava~Yuca;Taro;Yam;Sunchoke~Jerusalem Artichoke;Oca;Ulluco;Mashua;Yacon;Arrowroot;Lotus Root;Water Chestnut;Bamboo Shoot;Hearts of Palm;Fiddlehead;Cardoon;Nopales;Samphire;Sea Kale;Okra;Tomatillo;Shallot;Leek;Ramps;Chive;Fennel;Rhubarb;Crosne;Malabar Spinach;Water Spinach;Moringa;Winged Bean;Yardlong Bean;Drumstick;Bitter Gourd;Bottle Gourd;Luffa;Ivy Gourd;Snake Gourd",
+"Name a musical instrument":"Electric Guitar;Bass Guitar;Acoustic Guitar;Keyboard;French Horn;English Horn;Piccolo;Flugelhorn;Cornet;Sousaphone;Euphonium;Mellophone;Baritone Horn;Contrabassoon;Bass Clarinet;Pan Flute;Ocarina;Recorder;Tin Whistle;Shakuhachi;Bansuri;Dizi;Duduk;Shehnai;Zurna;Bagpipes;Uilleann Pipes;Didgeridoo;Alphorn;Shofar;Conch;Kazoo;Melodica;Concertina;Bandoneon;Harmonium;Celesta;Harpsichord;Clavichord;Theremin;Ondes Martenot;Hurdy Gurdy;Nyckelharpa;Erhu;Morin Khuur;Sarangi;Rebab;Viola da Gamba;Octobass;Balalaika;Domra;Bouzouki;Oud;Lute;Theorbo;Mandola;Charango;Cuatro;Tres;Pipa;Ruan;Shamisen;Koto;Guzheng;Guqin;Gayageum;Sitar;Sarod;Veena;Tanpura;Santoor;Cimbalom;Hammered Dulcimer;Dulcimer;Autoharp;Zither;Lyre;Kora;Kalimba~Mbira;Marimba;Vibraphone;Glockenspiel;Xylophone;Tubular Bells;Timpani;Bongos;Conga;Djembe;Tabla;Taiko;Cajon;Steelpan~Steel Drum;Handpan;Hang;Tambourine;Castanets;Maracas;Guiro;Cowbell;Triangle;Gong;Cymbals;Claves;Cabasa;Vibraslap;Jaw Harp;Musical Saw;Glass Harmonica;Stylophone;Keytar;Otamatone;Serpent;Ophicleide;Sackbut;Crumhorn",
+"Name a kind of cheese":"Swiss;American;Cream Cheese;String Cheese;Pepper Jack;Colby Jack;Monterey Jack;Blue Cheese;Goat Cheese;Cottage Cheese;Asiago;Fontina;Taleggio;Pecorino;Grana Padano;Burrata;Stracciatella;Scamorza;Caciocavallo;Robiola;Bel Paese;Castelmagno;Montasio;Morbier;Comte;Beaufort;Abondance;Reblochon;Raclette;Tomme;Cantal;Saint Nectaire;Ossau Iraty;Mimolette;Munster;Epoisses;Livarot;Pont l'Eveque;Neufchatel;Chaource;Valencay;Crottin;Sainte Maure;Boursin;Port Salut;Fourme d'Ambert;Bleu d'Auvergne;Cabrales;Idiazabal;Mahon;Tetilla;Zamora;Torta del Casar;Sao Jorge;Serra da Estrela;Appenzeller;Tete de Moine;Sbrinz;Vacherin;Tilsit;Limburger;Butterkase;Quark;Harzer;Jarlsberg;Brunost;Danbo;Esrom;Vasterbotten;Leyden;Edam;Maasdam;Oscypek;Bryndza;Kashkaval;Kasseri;Kefalotyri;Graviera;Mizithra;Anari;Akkawi;Nabulsi;Labneh;Chhurpi;Queso Fresco;Cotija;Oaxaca;Panela;Requeson;Cheshire;Lancashire;Wensleydale;Double Gloucester;Red Leicester;Caerphilly;Stinking Bishop;Cornish Yarg;Humboldt Fog;Liederkranz;Pule;Casu Marzu",
+"Name a type of pasta":"Mac and Cheese Noodles;Elbow;Bow Tie;Angel Hair;Capellini;Spaghettini;Bucatini;Perciatelli;Linguine;Fettuccine;Tagliatelle;Pappardelle;Mafaldine;Tagliolini;Tonnarelli;Pici;Bigoli;Trofie;Strozzapreti;Gemelli;Casarecce;Fusilli;Rotini;Cavatappi;Cavatelli;Orecchiette;Conchiglie;Conchiglioni;Lumache;Radiatori;Campanelle;Gigli;Rotelle;Ruote;Orzo;Risoni;Acini di Pepe;Stelline;Ditalini;Anelli;Fregola;Couscous;Penne;Ziti;Rigatoni;Tortiglioni;Paccheri;Calamarata;Cannelloni;Manicotti;Lasagna;Ravioli;Tortellini;Tortelloni;Agnolotti;Cappelletti;Mezzelune;Girasoli;Culurgiones;Pansotti;Gnocchi;Gnudi;Spaetzle;Malloreddus;Lorighittas;Su Filindeu;Busiate;Maccheroni;Ziti Rigati;Vermicelli;Fideo;Pizzoccheri;Garganelli;Quadrefiore;Fiori;Creste di Galli;Mafalde;Reginette;Sagne;Maltagliati;Stringozzi;Corzetti;Croxetti;Sorpresine;Filini;Quadrettini",
+"Name a herb or spice":"Black Pepper;White Pepper;Pink Peppercorn;Sichuan Pepper;Long Pepper;Cayenne;Chili Powder;Paprika;Smoked Paprika;Turmeric;Cumin;Coriander;Cardamom;Fenugreek;Fennel Seed;Anise;Star Anise;Caraway;Celery Seed;Poppy Seed;Sesame;Nigella;Ajwain;Asafoetida;Mace;Juniper;Sumac;Zaatar;Garam Masala;Five Spice;Allspice;Galangal;Lemongrass;Kaffir Lime Leaf;Curry Leaf;Bay Leaf;Savory;Summer Savory;Marjoram;Lovage;Chervil;Tarragon;Sorrel;Lemon Balm;Lemon Verbena;Shiso;Perilla;Epazote;Culantro;Vietnamese Coriander;Hyssop;Borage;Angelica;Rue;Mugwort;Woodruff;Sweet Cicely;Salad Burnet;Mastic;Mahlab;Amchur;Anardana;Grains of Paradise;Cubeb;Annatto~Achiote;Wattleseed;Pandan;Tonka Bean;Licorice;Mustard Seed;Dill Weed;Onion Powder;Garlic Powder;Salt",
+"Name a gemstone":"Diamond;Cubic Zirconia;Alexandrite;Morganite;Kunzite;Iolite;Spinel;Tanzanite;Tourmaline;Rubellite;Indicolite;Paraiba;Tsavorite;Demantoid;Spessartine;Almandine;Pyrope;Rhodolite;Hessonite;Uvarovite;Heliodor;Goshenite;Bixbite;Ametrine;Prasiolite;Chalcedony;Carnelian;Sardonyx;Bloodstone;Chrysocolla;Chrysoberyl;Cats Eye;Tiger's Eye;Hawk's Eye;Aventurine;Labradorite;Sunstone;Amazonite;Larimar;Charoite;Sugilite;Rhodochrosite;Rhodonite;Howlite;Sodalite;Azurite;Variscite;Hematite;Pyrite;Marcasite;Ammolite;Amber;Jet;Coral;Mother of Pearl;Zircon;Sphene~Titanite;Diopside;Kyanite;Andalusite;Sillimanite;Scapolite;Danburite;Phenakite;Benitoite;Taaffeite;Painite;Grandidierite;Musgravite;Red Beryl;Jeremejevite;Poudretteite;Serendibite;Fluorite;Calcite;Apatite;Sphalerite;Hiddenite;Chalcopyrite;Seraphinite;Unakite;Lepidolite",
+"Name a style of dance":"Hip Hop;Breakdance;Line Dance;Square Dance;Jive;Lindy Hop;Charleston;East Coast Swing;West Coast Swing;Boogie Woogie;Shag;Quickstep;Foxtrot;Viennese Waltz;Paso Doble;Bachata;Merengue;Cumbia;Mambo;Cha Cha;Bolero;Kizomba;Zouk;Lambada;Forro;Capoeira;Frevo;Samba de Gafieira;Candombe;Milonga;Fandango;Sevillana;Jota;Sardana;Tarantella;Pizzica;Polonaise;Mazurka;Czardas;Kolo;Hora;Sirtaki;Zeibekiko;Dabke;Raqs Sharqi~Belly Dance;Attan;Bharatanatyam;Kathak;Kathakali;Kuchipudi;Odissi;Manipuri;Mohiniyattam;Bhangra;Garba;Lavani;Khon;Legong;Kecak;Hula;Haka;Siva Tau;Otea;Adumu;Gumboot;Gwara Gwara;Azonto;Kpanlogo;Sabar;Morris Dance;Clogging;Step Dance;Irish Dance;Highland Fling;Ceili;Contra;Minuet;Gavotte;Galliard;Pavane;Can Can;Butoh;Vogue;Waacking;Locking;Popping;Krump;House;Jerk;Dougie;Floss;Shuffle;Moonwalk;Twist",
+"Name a car brand":"Chevy;VW;Mercedes Benz;Land Rover;Range Rover;Rolls Royce;Aston Martin;Alfa Romeo;Lancia;Abarth;Cupra;Dacia;Skoda;Seat;Opel;Vauxhall;Holden;Saab;Saturn;Pontiac;Oldsmobile;Plymouth;Mercury;Hummer;Scion;Eagle;Geo;Daewoo;SsangYong;Proton;Perodua;Tata;Mahindra;Maruti;Lada;GAZ;UAZ;BYD;Geely;Chery;Great Wall;Haval;NIO;XPeng;Li Auto;Zeekr;Hongqi;Wuling;VinFast;Togg;Polestar;Lucid;Rivian;Fisker;Karma;DeLorean;Studebaker;Packard;Duesenberg;Hudson;Nash;Edsel;Tucker;AMC;Shelby;Saleen;Hennessey;SSC;Pagani;Koenigsegg;Rimac;Pininfarina;Spyker;Donkervoort;TVR;Noble;Ariel;Caterham;Morgan;Lotus;Ginetta;Radical;BAC;Gumpert;Apollo;Wiesmann;Artega;Zenvo;W Motors;Isuzu;Daihatsu;Mitsuoka;Triumph;MG;Austin;Morris;Rover;Trabant;Wartburg;Yugo;Zastava;Tatra",
+"Name a job":"Nurse Practitioner;Police Officer;Firefighter;Teacher;Paramedic;Pharmacist;Veterinarian;Optometrist;Audiologist;Radiologist;Anesthesiologist;Phlebotomist;Sonographer;Midwife;Doula;Actuary;Auditor;Underwriter;Paralegal;Court Reporter;Stenographer;Bailiff;Notary;Locksmith;Glazier;Roofer;Mason;Stonemason;Welder;Machinist;Millwright;Tool and Die Maker;Boilermaker;Ironworker;Lineman;Arborist;Forester;Park Ranger;Beekeeper;Falconer;Farrier;Blacksmith;Cooper;Cobbler;Tanner;Milliner;Haberdasher;Upholsterer;Taxidermist;Luthier;Piano Tuner;Horologist~Watchmaker;Glassblower;Potter;Cartographer;Surveyor;Geologist;Seismologist;Volcanologist;Glaciologist;Oceanographer;Meteorologist;Entomologist;Ornithologist;Herpetologist;Ichthyologist;Mycologist;Paleontologist;Archaeologist;Anthropologist;Linguist;Lexicographer;Archivist;Curator;Docent;Sommelier;Barista;Cheesemonger;Fromager;Chocolatier;Food Stylist;Perfumer;Ethical Hacker;Stunt Double;Foley Artist;Gaffer;Best Boy;Key Grip;Puppeteer;Ventriloquist;Mime;Choreographer;Sign Painter;Lamplighter;Chimney Sweep;Lighthouse Keeper;Air Traffic Controller;Harbor Pilot;Longshoreman;Smokejumper;Crime Scene Cleaner;Odor Tester;Golf Ball Diver;Professional Mourner",
+"Name a piece of clothing":"T Shirt;Hoodie;Sweatshirt;Tank Top;Crop Top;Polo;Blouse;Tunic;Camisole;Bodysuit;Romper;Jumpsuit;Onesie;Overalls;Dungarees;Jeggings;Capris;Culottes;Skort;Sarong;Kilt;Kimono;Yukata;Hakama;Hanbok;Sari~Saree;Salwar;Kurta;Sherwani;Dhoti;Lehenga;Cheongsam~Qipao;Ao Dai;Dirndl;Lederhosen;Poncho;Serape;Ruana;Cape;Cloak;Shawl;Stole;Pashmina;Bolero;Shrug;Cardigan;Pullover;Turtleneck;Jersey;Parka;Anorak;Windbreaker;Peacoat;Trench Coat;Duffle Coat;Blazer;Tuxedo;Waistcoat;Cummerbund;Cravat;Ascot;Bolo Tie;Bow Tie;Suspenders;Garter;Spats;Gaiters;Leg Warmers;Arm Warmers;Mittens;Muffler;Snood;Balaclava;Beanie;Beret;Fedora;Fez;Turban;Bonnet;Toque;Bandana;Visor;Toga;Chiton;Doublet;Jerkin;Tabard;Smock;Pinafore;Muumuu;Caftan~Kaftan;Djellaba;Thobe;Abaya;Hijab;Dashiki;Boubou;Agbada;Huipil;Guayabera;Barong;Gakti;Anorac",
+"Name a tool":"Hammer Drill;Chainsaw;Jigsaw;Circular Saw;Miter Saw;Band Saw;Coping Saw;Hacksaw;Bow Saw;Keyhole Saw;Chisel;Gouge;Rasp;File;Plane;Spokeshave;Drawknife;Adze;Froe;Awl;Bradawl;Gimlet;Auger;Brace;Countersink;Punch;Center Punch;Scriber;Caliper;Micrometer;Protractor;Bevel Gauge;Marking Gauge;Plumb Bob;Chalk Line;Spirit Level;Stud Finder;Multimeter;Wire Stripper;Crimper;Soldering Iron;Heat Gun;Glue Gun;Rivet Gun;Staple Gun;Nail Gun;Caulk Gun;Grease Gun;Pipe Wrench;Basin Wrench;Torque Wrench;Allen Key~Hex Key;Socket Wrench;Ratchet;Vise Grip;Clamp;Vise;Anvil;Tongs;Mallet;Maul;Sledgehammer;Pickaxe;Mattock;Hoe;Rake;Spade;Trowel;Float;Hawk;Screed;Edger;Dibber;Pruner;Loppers;Secateurs;Shears;Scythe;Sickle;Machete;Billhook;Hatchet;Crowbar;Pry Bar;Cat's Paw;Nippers;Snips;Deburring Tool;Reamer;Tap and Die;Feeler Gauge;Swage",
+"Name a language":"Mandarin;Cantonese;Sign Language;Tagalog;Cebuano;Ilocano;Javanese;Sundanese;Balinese;Malagasy;Hawaiian;Maori;Samoan;Tongan;Fijian;Tahitian;Chamorro;Tok Pisin;Quechua;Aymara;Guarani;Nahuatl;Maya;Mapudungun;Navajo;Cherokee;Cree;Ojibwe;Lakota;Apache;Hopi;Inuktitut;Greenlandic;Yupik;Basque;Catalan;Galician;Occitan;Breton;Cornish;Manx;Welsh;Scottish Gaelic;Irish;Frisian;Luxembourgish;Romansh;Sardinian;Corsican;Friulian;Ladin;Maltese;Faroese;Sami;Sorbian;Kashubian;Ladino;Yiddish;Romani;Esperanto;Interlingua;Volapuk;Klingon;Elvish;Dothraki;Toki Pona;Lojban;Latin;Sanskrit;Sumerian;Akkadian;Hittite;Phoenician;Aramaic;Coptic;Geez;Tigrinya;Oromo;Wolof;Fula;Bambara;Lingala;Kikongo;Kinyarwanda;Kirundi;Shona;Ndebele;Setswana;Sesotho;Tsonga;Venda;Twi;Ewe;Ga;Berber;Tamazight;Uyghur;Tibetan;Dzongkha;Assamese;Odia;Sindhi;Konkani;Maithili;Santali;Manipuri;Tulu;Ainu;Ryukyuan;Hmong;Karen;Shan;Chechen;Avar;Ossetian;Abkhaz;Tatar;Bashkir;Chuvash;Yakut;Buryat;Kalmyk;Tuvan",
+"Name a sport":"Football;Flag Football;Table Tennis;Ping Pong;Field Hockey;Ice Hockey;Beach Volleyball;Water Polo;Figure Skating;Speed Skating;Skateboarding;Snowboarding;Bobsled;Luge;Skeleton;Curling;Biathlon;Triathlon;Decathlon;Pentathlon;Parkour;Bouldering;Orienteering;Rogaining;Netball;Korfball;Handball;Racquetball;Squash;Padel;Pickleball;Badminton;Lacrosse;Hurling;Camogie;Shinty;Gaelic Football;Australian Rules Football;Kabaddi;Kho Kho;Sepak Takraw;Jai Alai;Pelota;Petanque;Bocce;Croquet;Lawn Bowls;Snooker;Billiards;Darts;Bowling;Disc Golf;Ultimate Frisbee;Dodgeball;Kickball;Tchoukball;Floorball;Bandy;Broomball;Ringette;Polo;Elephant Polo;Horseball;Buzkashi;Dressage;Show Jumping;Rodeo;Sumo;Judo;Kendo;Sambo;Muay Thai;Capoeira;Wushu;Fencing;Archery;Skeet;Skijoring;Ski Jumping;Freestyle Skiing;Kitesurfing;Windsurfing;Wakeboarding;Canyoning;Spelunking;Cliff Diving;Freediving;Underwater Hockey;Underwater Rugby;Octopush;Chess Boxing;Cheese Rolling;Wife Carrying;Bog Snorkeling;Toe Wrestling;Quidditch~Quadball;Teqball;Footvolley;Bossaball;Spikeball~Roundnet",
+"Name a candy":"Skittles;Starburst;Snickers;Twix;Kit Kat;Gummy Bears;Gummy Worms;Lollipop;Jolly Rancher;Candy Corn;Candy Cane;Jawbreaker~Gobstopper;Rock Candy;Cotton Candy;Butterscotch;Toffee;Taffy;Saltwater Taffy;Fudge;Praline;Nougat;Marzipan;Halva;Turkish Delight;Nerds;Pop Rocks;Fun Dip;Ring Pop;Push Pop;Baby Bottle Pop;Warheads;Sour Patch Kids;Swedish Fish;Mike and Ike;Dots;Jujubes;Jujyfruits;Good and Plenty;Black Licorice;Twizzlers;Red Vines;Laffy Taffy;Airheads;Now and Later;Mary Janes;Bit O Honey;Necco Wafers;Sixlets;Smarties;Rockets;SweeTarts;Spree;Runts;Lemonheads;Boston Baked Beans;Atomic Fireball;Zotz;Pez;Bottle Caps;Wax Bottles;Candy Buttons;Circus Peanuts;Horehound;Sen Sen;Clark Bar;Zagnut;Zero Bar;PayDay;Heath;Skor;100 Grand;Charleston Chew;Sky Bar;Abba Zaba;Idaho Spud;Valomilk;Goo Goo Cluster;Big Hunk;Look Bar;5th Avenue;Whatchamacallit;Aero;Crunchie;Wispa;Lion Bar;Curly Wurly;Haribo;Hi Chew;Pocky;Botan Rice Candy;Tamarindo;Mazapan;Pulparindo;Vero Mango"
+};
+for(const q of QS){
+  const more=EXTRA[q.text];if(!more)continue;
+  const have=new Set(q.list.flatMap(i=>i.keys)),add=[];
+  for(const entry of more.split(";")){
+    const alts=entry.split("~").filter(a=>{const k=norm(a);return k&&!have.has(k)&&have.add(k)});
+    if(alts.length)add.push(alts);
   }
+  q.list=q.list.concat(add.map((alts,j)=>({name:alts[0],tier:5+Math.floor(j*3/add.length),alts,keys:alts.map(norm)})));
 }
+const COLORQ=QS.findIndex(q=>q.text==="Name a color");
+const BUILTIN=QS.length;   // anything past this was made up during play
 const EVERY=new Set(QS.flatMap(x=>x.list.flatMap(i=>i.keys)));
 
 // edit distance that counts two swapped letters as one slip
 function lev(a,b){let pp=null,p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],pp[j-2]+1)}pp=p;p=c}return p[b.length]}
 /* short forms people type */
-const SHORT={uae:"unitedarabemirates",emirates:"unitedarabemirates",drc:"drcongo",car:"centralafricanrepublic",nz:"newzealand",png:"papuanewguinea",bosnia:"bosniaandherzegovina",trinidad:"trinidadandtobago",antigua:"antiguaandbarbuda",saintkitts:"saintkittsandnevis",saintvincent:"saintvincentandgrenadines",dr:"dominicanrepublic",holland:"netherlands",burma:"myanmar",swaziland:"eswatini",ivorycoast:"cotedivoire",capeverde:"caboverde",macedonia:"northmacedonia",nyc:"newyork",dc:"washingtondc",mcds:"mcdonalds",mickeyds:"mcdonalds",ig:"instagram",insta:"instagram",snap:"snapchat",yt:"youtube",fb:"facebook",hp:"hewlettpackard",rhino:"rhinoceros",hippo:"hippopotamus",croc:"crocodile",gator:"alligator",chimp:"chimpanzee",fridge:"refrigerator",bike:"bicycle",phil:"philosophy",math:"mathematics",maths:"mathematics",pe:"physicaleducation",sax:"saxophone",uke:"ukulele",drums:"drum",veggie:"vegetable"};
+const SHORT={fuschia:"fuchsia",uae:"unitedarabemirates",emirates:"unitedarabemirates",drc:"drcongo",car:"centralafricanrepublic",nz:"newzealand",png:"papuanewguinea",bosnia:"bosniaandherzegovina",trinidad:"trinidadandtobago",antigua:"antiguaandbarbuda",saintkitts:"saintkittsandnevis",saintvincent:"saintvincentandgrenadines",dr:"dominicanrepublic",holland:"netherlands",burma:"myanmar",swaziland:"eswatini",ivorycoast:"cotedivoire",capeverde:"caboverde",macedonia:"northmacedonia",nyc:"newyork",dc:"washingtondc",mcds:"mcdonalds",mickeyds:"mcdonalds",ig:"instagram",insta:"instagram",snap:"snapchat",yt:"youtube",fb:"facebook",hp:"hewlettpackard",rhino:"rhinoceros",hippo:"hippopotamus",croc:"crocodile",gator:"alligator",chimp:"chimpanzee",fridge:"refrigerator",bike:"bicycle",phil:"philosophy",math:"mathematics",maths:"mathematics",pe:"physicaleducation",sax:"saxophone",uke:"ukulele",drums:"drum",veggie:"vegetable"};
 const CODES="al:alabama ak:alaska az:arizona ar:arkansas ca:california co:colorado ct:connecticut de:delaware fl:florida ga:georgia hi:hawaii id:idaho il:illinois in:indiana ia:iowa ks:kansas ky:kentucky la:louisiana me:maine md:maryland ma:massachusetts mi:michigan mn:minnesota ms:mississippi mo:missouri mt:montana ne:nebraska nv:nevada nh:newhampshire nj:newjersey nm:newmexico ny:newyork nc:northcarolina nd:northdakota oh:ohio ok:oklahoma or:oregon pa:pennsylvania ri:rhodeisland sc:southcarolina sd:southdakota tn:tennessee tx:texas ut:utah vt:vermont va:virginia wa:washington wv:westvirginia wi:wisconsin wy:wyoming";
 const STATECODE=Object.fromEntries(CODES.split(" ").map(x=>x.split(":")));
 // exact, then plural, then short form, then the one closest spelling in this question's chart
@@ -455,6 +474,10 @@ function find(qi,raw){
   if(!hit){const one=[k.replace(/ies$/,"y"),k.replace(/es$/,""),k.replace(/s$/,"")].filter(v=>v!==k&&v.length>2);hit=list.find(i=>i.keys.some(x=>one.includes(x)))}
   if(!hit){const full=(qq.cat===1&&STATECODE[k])||SHORT[k];if(full)hit=has(full)}
   if(hit)return hit;
+  if(qi===COLORQ||qq.cat===COLORQ){   // "light teal" or "neon maroon" is a real colour too
+    const m=/^(light|dark|pale|bright|neon|deep|pastel|dusty|hot|baby|royal|electric|faded)(.+)$/.exec(k);
+    if(m&&has(m[2])){const t=raw.trim().replace(/\s+/g," ").toLowerCase();return{name:t[0].toUpperCase()+t.slice(1),tier:2,alts:[t],keys:[k]}}
+  }
   if(EVERY.has(k)||k.length<4)return null;           // a real word from another chart is not a typo
   const max=k.length>=8?2:1;let best=max+1,near=[];
   for(const i of list){
@@ -494,42 +517,188 @@ const THEMES={
 };
 const THEMELIST="sports, football, music, food, animals, places, science, space, nature, brands, movies, games, school, fashion, cars or travel";
 // null means no theme (a mix); an empty list means nothing matched
+const FILLER=/^(questions?|theme|stuff|things?|ones?|about|please|the|a|an|and|of|name|type|kind|style|in|my|some|list|famous|popular|different|random|cool|best)$/;
+const plainWords=text=>String(text).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(" ").filter(Boolean);
 function themeCats(text){
-  const words=String(text).toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(" ").filter(w=>w&&!/^(questions?|theme|stuff|about|please|the|a|an|and|of|name|type|kind|style|in)$/.test(w));
+  const words=plainWords(text).filter(w=>!FILLER.test(w));
   if(!words.length)return null;
   const forms=w=>[w,w.replace(/ies$/,"y"),w.replace(/es$/,""),w.replace(/s$/,"")];
   const found=new Set();
   for(const w of words){
     const key=forms(w).find(f=>Object.prototype.hasOwnProperty.call(THEMES,f));
+    let hit=!!key;
     if(key)THEMES[key].forEach(c=>found.add(c));
-    else for(let c=0;c<BASES;c++){const own=QS[c].text.toLowerCase().split(/[^a-z0-9]+/);if(forms(w).some(f=>f.length>1&&own.includes(f)))found.add(c)}
+    else for(let c=0;c<BASES;c++){const own=QS[c].text.toLowerCase().split(/[^a-z0-9]+/);if(forms(w).some(f=>f.length>1&&own.includes(f))){found.add(c);hit=true}}
+    if(!hit)return[];          // a word we don't know: make new questions for the whole theme
   }
   return[...found];
 }
-// five questions from the theme: every topic once before any repeats
+// five questions from the theme: every different one before any comes round again
 function themedQs(diff,cats){
   const lists=shuffle([...cats]).map(c=>{
-    const all=[...QS.keys()].filter(i=>QS[i].cat===c&&(diff==="hard"?deep(i):QS[i].list.filter(x=>x.tier>0).length>=4));
-    const plain=all.filter(i=>!QS[i].rule),twists=shuffle(all.filter(i=>QS[i].rule));
-    if(plain.length)twists.splice(diff==="easy"||Math.random()<.6?0:1,0,...plain);
-    return twists;
+    const all=[...QS.keys()].filter(i=>QS[i].cat===c&&(diff==="hard"?deep(i):QS[i].list.length>=5));
+    return[...all.filter(i=>!QS[i].rule),...shuffle(all.filter(i=>QS[i].rule))];
   });
-  const out=[];
-  for(let n=0;out.length<5&&lists.some(l=>n<l.length);n++)for(const l of lists)if(n<l.length&&out.length<5)out.push(l[n]);
-  return out.length===5?out:null;
+  const pool=[];
+  for(let n=0;lists.some(l=>n<l.length);n++)for(const l of lists)if(n<l.length)pool.push(l[n]);
+  return pool.length?Array.from({length:5},(_,i)=>pool[i%pool.length]):null;
 }
-function pickQs(diff,theme,plain){
+function pickQs(diff,theme){
   if(theme&&theme.length){const themed=themedQs(diff,theme);if(themed)return themed}
-  const byCat={};DIFF[diff].qs.filter(i=>!plain||!QS[i].rule).forEach(i=>(byCat[QS[i].cat]=byCat[QS[i].cat]||[]).push(i));
+  const byCat={};DIFF[diff].qs.forEach(i=>byCat[QS[i].cat]=i);
   const cats=shuffle(Object.keys(byCat).map(Number)),take=(f,n)=>cats.filter(f).slice(0,n);
   const chosen=[...take(c=>MUSIC.includes(c),1),...take(c=>PLACES.includes(c),Math.random()<.5?1:0)];
   chosen.push(...take(c=>!MUSIC.includes(c)&&!PLACES.includes(c),5-chosen.length));
-  return shuffle(chosen).map(c=>{
-    const all=byCat[c],plain=all.filter(i=>!QS[i].rule),twists=all.filter(i=>QS[i].rule);
-    const from=plain.length&&(!twists.length||Math.random()<.4)?plain:twists;
-    return from[Math.random()*from.length|0];
-  });
+  return shuffle(chosen).map(c=>byCat[c]);
 }
+
+/* ---------- new themes: questions made on the spot ---------- */
+// Words the game won't build questions about, or accept as generated answers
+const BLOCK=/\b(sex\w*|porn\w*|nude\w*|naked|drugs?|cocaine|heroin|meth|murder\w*|kill(s|ed|ing|ings)?|serial killers?|mass shooting|strippers?|escorts?|onlyfans|beers?|vodka|whiske?y|liquor|cigarettes?|vap(e|es|ing)|suicid\w*|euthanasia|massacre\w*|genocide|nazi\w*|hitler|terror\w*|rape|rapists?|torture|execution\w*|slurs?|weapons?|guns?)\b/i;
+const WD="https://www.wikidata.org/w/api.php?format=json&origin=*&",WP="https://en.wikipedia.org/w/api.php?format=json&origin=*&";
+async function getJSON(u){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error("http "+r.status);return await r.json()}finally{clearTimeout(t)}
+}
+const hits=async(q,limit=50,offset=0)=>{const r=await getJSON(WD+"action=query&list=search&srsort=incoming_links_desc&srlimit="+limit+"&sroffset="+offset+"&srsearch="+encodeURIComponent(q));return((r.query&&r.query.search)||[]).map(x=>x.title)};
+const singular=s=>s.replace(/ies$/,"y").replace(/(ch|sh|x|ss|o)es$/,"$1").replace(/([^s])s$/,"$1");
+const english=e=>e.labels&&e.labels.en&&e.labels.en.value;
+const also=e=>((e.aliases&&e.aliases.en)||[]).map(a=>a.value);
+// from raw entities to the most famous first, one of each
+function tidy(entities){
+  const seen=new Set();
+  return entities.filter(e=>english(e)&&!BLOCK.test(english(e)))
+    .sort((a,b)=>Object.keys(b.sitelinks||{}).length-Object.keys(a.sitelinks||{}).length)
+    .map(e=>{const full=english(e),name=full.replace(/\s*\([^)]*\)$/,"");return[name,...[full,...also(e)].filter(a=>a!==name&&a.length<40&&!BLOCK.test(a)).slice(0,6)]})
+    .filter(([name])=>{const k=norm(name);if(k.length<2||/^q\d+$/.test(k)||seen.has(k))return false;seen.add(k);return true});
+}
+// find the kind of thing the words mean, e.g. "roller coasters" → everything that is a roller coaster
+async function findKind(term){
+  const tries=[...new Set([singular(term),term.replace(/s$/,""),term])],seen=new Set();
+  const exact=x=>tries.some(w=>(x.label||"").toLowerCase()===w)?0:1;
+  const search=async w=>((await getJSON(WD+"action=wbsearchentities&language=en&limit=6&search="+encodeURIComponent(w))).search||[]);
+  let types=null;   // fallback: "kinds of pizza" rather than "a particular pizza"
+  // the words themselves first; then "… species" and "… character", which is how creatures and casts are filed
+  for(const words of[tries,[singular(term)+" species"],[singular(term)+" character"]]){
+    let found=[];
+    for(const w of words){found=await search(w);if(found.length)break}
+    for(const x of found.filter(x=>!seen.has(x.id)).sort((a,b)=>exact(a)-exact(b)).slice(0,4)){
+      seen.add(x.id);
+      let q="haswbstatement:P31="+x.id+"|P106="+x.id;
+      const subs=await hits("haswbstatement:P279="+x.id,20);
+      if(!types&&subs.length>=15&&!exact(x))types={q:"haswbstatement:P279="+x.id,word:x.label,types:true};
+      for(const sub of subs)if((q+"|P31="+sub).length<=295)q+="|P31="+sub;
+      const first=await hits(q);
+      if(first.length>=15)return{q,word:x.label};
+    }
+  }
+  return types;
+}
+async function listKind(q){
+  const pages=await Promise.all([0,50,100,150].map(async o=>{
+    const ids=await hits(q,50,o).catch(e=>{if(o)return[];throw e});
+    if(!ids.length)return[];
+    const r=await getJSON(WD+"action=wbgetentities&props=labels|aliases|sitelinks&languages=en&ids="+ids.join("|"));
+    return Object.values(r.entities||{});
+  }));
+  return tidy(pages.flat());
+}
+// for things Wikidata doesn't file that way (sharks, say): Wikipedia's category, keeping the commonest kind of page
+async function listCategory(term){
+  const plural=term.endsWith("s")?term:term.replace(/([^aeiou])y$/,"$1ie")+"s",cat=plural[0].toUpperCase()+plural.slice(1);
+  const titles=(await Promise.all([0,50].map(async o=>{
+    const r=await getJSON(WP+"action=query&list=search&srnamespace=0&srlimit=50&sroffset="+o+"&srsearch="+encodeURIComponent('deepcategory:"'+cat+'"'));
+    return((r.query&&r.query.search)||[]).map(x=>x.title);
+  }))).flat();
+  if(titles.length<15)return[];
+  const all=(await Promise.all([0,50].map(async o=>{
+    const part=titles.slice(o,o+50);if(!part.length)return[];
+    const r=await getJSON(WD+"action=wbgetentities&sites=enwiki&props=labels|aliases|sitelinks|claims&languages=en&titles="+encodeURIComponent(part.join("|")));
+    return Object.values(r.entities||{});
+  }))).flat();
+  const kinds=e=>((e.claims&&e.claims.P31)||[]).map(c=>c.mainsnak.datavalue&&c.mainsnak.datavalue.value.id).filter(Boolean);
+  const count={};all.forEach(e=>kinds(e).forEach(k=>count[k]=(count[k]||0)+1));
+  const top=Object.keys(count).sort((a,b)=>count[b]-count[a])[0];
+  return tidy(all.filter(e=>kinds(e).includes(top)));
+}
+// how rare an answer is comes from how famous it is: place r in a list of n
+const rankTier=(r,n)=>[.14,.27,.42,.59,.76,.9,1].findIndex(edge=>r/n<edge)+1;
+// a few countries, so one theme gives different questions: "a roller coaster from Japan"
+const COUNTRIES=[["Q30","the United States"],["Q17","Japan"],["Q145","the United Kingdom"],["Q142","France"],["Q183","Germany"],["Q16","Canada"],["Q38","Italy"],["Q148","China"]];
+async function listIds(ids){
+  const r=await getJSON(WD+"action=wbgetentities&props=labels|aliases|sitelinks&languages=en&ids="+ids.join("|"));
+  return tidy(Object.values(r.entities||{}));
+}
+async function listFacets(q){
+  let base=q;while(base.length>230)base=base.slice(0,base.lastIndexOf("|"));   // the search box has a length limit
+  const found=await Promise.all(COUNTRIES.map(async([id,name])=>({name,ids:await hits(base+" haswbstatement:P17="+id+"|P495="+id+"|P27="+id).catch(()=>[])})));
+  const parts=await Promise.all(found.filter(f=>f.ids.length>=15).slice(0,4).map(async f=>({rule:"from "+f.name,pairs:await listIds(f.ids).catch(()=>[])})));
+  return parts.filter(f=>f.pairs.length>=15);
+}
+
+function addTopic(text,pairs,facets=[]){
+  const c=QS.length,chart=ps=>ps.map((p,r)=>({name:p[0],tier:rankTier(r,ps.length),alts:p,keys:p.map(norm)}));
+  QS.push({text,list:chart(pairs),cat:c});
+  facets.forEach(f=>QS.push({text:text+" ("+f.rule+")",base:text,rule:f.rule,cat:c,list:chart(f.pairs)}));
+  QS.slice(c).forEach(x=>x.list.forEach(i=>i.keys.forEach(k=>EVERY.add(k))));
+  return c;
+}
+const aName=w=>"Name "+(/^[aeiou]/i.test(w)?"an ":"a ")+w;
+const why=code=>Object.assign(new Error(code),{code});
+const made=new Map();   // topics already built, so "Play again" is instant
+function remember(key,build){
+  if(!made.has(key))made.set(key,build().catch(e=>{made.delete(key);throw e}));
+  return made.get(key);
+}
+// rebuild a topic from its recipe — this is how everyone in a room gets the same questions
+const fromRecipe=r=>remember("web:"+(r.q||r.term),async()=>{
+  const[list,facets]=await Promise.all(r.q?[listKind(r.q),listFacets(r.q)]:[listCategory(r.term),[]]);
+  if(list.length<15)throw why("few");
+  return{cats:[addTopic(aName(r.label),list,facets)],gen:r};
+});
+async function fromWikipedia(term){
+  const kind=await findKind(term);
+  if(kind&&BLOCK.test(kind.word))throw why("blocked");
+  const asKind=()=>fromRecipe({q:kind.q,label:kind.word});
+  if(kind&&!kind.types)return asKind();
+  return fromRecipe({term,label:singular(term)}).catch(e=>{if(kind)return asKind();throw e});
+}
+// inside Claude the page can't reach other websites, so it asks Claude instead (uses the player's own Claude limits)
+async function fromClaude(term){
+  const sample=await claudeUse("sample");
+  if(!sample)throw why("nosample");
+  const data=await sample.json('You write questions for a family-friendly word game. A player asked for the theme "'+term+'". '+
+    'Write 5 different questions about it, never using spelling or letter rules. Each starts with "Name " and has many correct answers. For each give 30 to 60 real, accurate answers ordered from the most obvious to the most obscure. '+
+    'Put other accepted spellings after a ~ (example: "McDonalds~Mickey Ds"). If the theme is nonsense or unsuitable for children, reply {"ok":false}. '+
+    'Reply with only JSON: {"ok":true,"topics":[{"question":"Name a ...","answers":["..."]}]}');
+  if(!data||!data.ok||!Array.isArray(data.topics))throw why("few");
+  const cats=[];
+  for(const t of data.topics.slice(0,5)){
+    const text=String(t&&t.question||"").trim(),seen=new Set();
+    if(!/^Name /.test(text)||text.length>90||BLOCK.test(text)||!Array.isArray(t.answers))continue;
+    const list=t.answers.slice(0,80).map(a=>String(a).split("~").map(x=>x.trim()).filter(x=>x&&x.length<40&&!BLOCK.test(x)))
+      .filter(p=>{if(!p.length)return false;const k=norm(p[0]);if(k.length<2||seen.has(k))return false;seen.add(k);return true});
+    if(list.length>=15)cats.push(addTopic(text,list));
+  }
+  if(!cats.length)throw why("few");
+  return{cats};
+}
+function makeTheme(word){
+  const words=plainWords(word);
+  while(words.length&&FILLER.test(words[0])&&words[0]!=="theme")words.shift();
+  while(words.length&&/^(questions?|stuff|please)$/.test(words[words.length-1]))words.pop();
+  const term=words.join(" ");
+  if(BLOCK.test(term))return Promise.reject(why("blocked"));
+  if(term.length<2||term.length>30)return Promise.reject(why("few"));
+  return inClaude?remember("claude:"+term,()=>fromClaude(term)):fromWikipedia(term);
+}
+const themeProblem=(word,e)=>
+  e.code==="blocked"?"That theme isn't allowed. Try another."
+  :e.code==="few"||e.code==="invalid_json"||e.code==="refused"?"Couldn't make enough questions about “"+word+"”. Try other words, like “roller coasters”."
+  :e.code==="nosample"||e.code==="not_granted"||e.code==="sampling_disabled"?"New themes need permission to ask Claude here. Try "+THEMELIST+"."
+  :e.code==="rate_limited"?"Claude is busy right now. Wait a bit, or try "+THEMELIST+"."
+  :"Couldn't get new questions. Check your internet (school Wi-Fi can block it), or try "+THEMELIST+".";
+const making=word=>"Making questions about “"+word+"”… "+(inClaude?"this can take up to a minute.":"a few seconds.");
 
 const graded=it=>({...it,tier:rules().tier(it.tier)});
 const bestKey=d=>"unplumbed-best"+(d==="normal"?"":"-"+d);
@@ -592,7 +761,8 @@ function ask(){
   $("#who").textContent=G.mode==="pass"?p.name:"";
   $("#depth").textContent=p.total.toLocaleString()+" m";
   const pr=$("#prompt"),qq=QS[G.qs[G.round]];pr.textContent=qq.base||qq.text;
-  if(qq.rule){const tagline=document.createElement("small");tagline.textContent=qq.rule;pr.appendChild(tagline)}pr.style.animation="none";void pr.offsetWidth;pr.style.animation="";
+  const again=G.qs.indexOf(G.qs[G.round])<G.round,extra=[qq.rule,again&&"a different one this time"].filter(Boolean).join(", ");
+  if(extra){const tagline=document.createElement("small");tagline.textContent=extra;pr.appendChild(tagline)}pr.style.animation="none";void pr.offsetWidth;pr.style.animation="";
   $("#ans").value="";$("#msg").textContent="";
   show("ask");locked=false;lastSec=26;deadline=performance.now()+rules().time*1000;
   clearInterval(timer);timer=setInterval(tick,100);tick();
@@ -613,11 +783,14 @@ function reject(text){
   f.classList.add("on");setTimeout(()=>f.classList.remove("on"),120);
   $("#ans").select();
 }
+// answers this player has already used on this topic in this game
+const saidBefore=p=>new Set(p.log.filter((l,r)=>l.name&&QS[G.qs[r]].cat===QS[G.qs[G.round]].cat).map(l=>l.name));
 function submit(){
   if(locked)return;
   const raw=$("#ans").value.trim();if(!raw)return reject("Type something first.");
   const found=find(G.qs[G.round],raw),it=found&&graded(found);
-  if(!it){const q=QS[G.qs[G.round]];return reject(q.rule&&find(q.cat,raw)?"“"+raw+"” breaks the rule: "+q.rule+".":"“"+raw+"” isn't on the chart for this one. Try again!")}
+  if(!it){const q=QS[G.qs[G.round]];return reject(q.rule&&find(q.cat,raw)?"“"+raw+"” isn't "+q.rule+" on the chart. Try again!":"“"+raw+"” isn't on the chart for this one. Try again!")}
+  if(saidBefore(humans()[G.turn]).has(it.name))return reject("You already said "+it.name+". Name a different one!");
   const note=fixNote(raw,it);
   if(note){(G.notes=G.notes||[]).push(note);$("#ans").value=it.name}
   sfx.good(it.tier);finishTurn(it);
@@ -630,11 +803,12 @@ function finishTurn(it){
   resolveRound();
 }
 const WEIGHTS=[[.46,.26,.14,.09,.03,0,0],[.14,.22,.22,.24,.13,.045,.005],[.02,.07,.1,.24,.3,.19,.08]];
-function botPick(level){
+function botPick(level,p){
+  const used=saidBefore(p),chart=QS[G.qs[G.round]].list.filter(i=>!used.has(i.name)).map(graded);
   let x=Math.random(),t=0;
   for(const w of WEIGHTS[level]){t++;if((x-=w)<0){
-    const pool=QS[G.qs[G.round]].list.map(graded).filter(i=>i.tier===t);
-    const any=pool.length?pool:QS[G.qs[G.round]].list.map(graded).filter(i=>i.tier>0);
+    const pool=chart.filter(i=>i.tier===t);
+    const any=pool.length?pool:chart;
     return any[Math.random()*any.length|0]||null}}
   return null;
 }
@@ -642,7 +816,7 @@ function resolveRound(){
   let h=0;
   const res=G.players.map(p=>{
     if(p.ghost)return{p,ghost:true,m:p.ghost[G.round],tier:tierOfDepth(p.ghost[G.round])};
-    const it=p.bot!==undefined?botPick(p.bot):G.answers[h++];
+    const it=p.bot!==undefined?botPick(p.bot,p):G.answers[h++];
     return{p,it,tier:it?it.tier:0,m:it?metres(it):0};
   });
   scoreRound(res);
@@ -676,17 +850,18 @@ const zone=m=>m<800?"the Sunny Shallows":m<1800?"the Twilight Drift":m<3000?"the
 
 function finishGame(){
   const rank=[...G.players].sort((a,b)=>b.total-a.total),me_=G.players[0];
-  const record=G.mode!=="pass"&&me_.total>readBest(G.diff);
+  const invented=G.qs.some(i=>i>=BUILTIN);
+  const record=G.mode!=="pass"&&!invented&&me_.total>readBest(G.diff);
   if(record){try{localStorage.setItem(bestKey(G.diff),me_.total)}catch(e){}}
   const tie=rank.length>1&&rank[0].total===rank[1].total;
   const title=G.players.length===1?"You reached":tie?"It's a tie!":rank[0].name==="You"?"You win!":rank[0].name+" wins!";
   const ranked=G.mode==="ranked"?settle(me_.total):G.ranked?settle(me_.total,G.players.slice(1).map(p=>p.total)):null;
   let h=`<p style="font-weight:900">${ranked?"RANKED":rules().name+" MODE"}</p><h2>${esc(title)}</h2><div class="big" id="count">0 m</div><p>Down in ${zone(rank[0].total)}${record?". New personal best!":""}</p><div class="card">`;
   if(rank.length>1)h+=rank.map((p,i)=>`<div class="line"><span class="who" style="color:${p.color}">${i+1}. ${esc(p.name)}</span><b>${p.total.toLocaleString()} m</b></div>`).join("");
-  else h+=me_.log.map((l,i)=>`<div class="line"><span class="who">${l.name?esc(l.name):"No answer"}<br><small style="color:var(--dim)">${QS[G.qs[i]].text}</small></span>${tag(l.tier)}<b>${l.m.toLocaleString()} m</b></div>`).join("");
+  else h+=me_.log.map((l,i)=>`<div class="line"><span class="who">${l.name?esc(l.name):"No answer"}<br><small style="color:var(--dim)">${esc(QS[G.qs[i]].text)}</small></span>${tag(l.tier)}<b>${l.m.toLocaleString()} m</b></div>`).join("");
   h+=`</div>`;
   if(ranked)h+=`<div class="card" style="text-align:center"><div class="big" style="color:${ranked.change<0?"var(--coral)":"var(--mint)"}">${ranked.change>0?"+":""}${ranked.change} points</div><p>${ranked.moved||ranked.after[0]+" · "+me.rp+" points"}</p></div><button data-act="board">Leaderboard</button>`;
-  if(G.mode!=="pass"&&G.mode!=="online"){const code=rules().prefix+"-"+G.qs.map((qi,i)=>qi.toString(36)+"."+me_.log[i].raw.toString(36)).join("-").toUpperCase();
+  if(G.mode!=="pass"&&G.mode!=="online"&&!invented){const code=rules().prefix+"-"+G.qs.map((qi,i)=>qi.toString(36)+"."+me_.log[i].raw.toString(36)).join("-").toUpperCase();
     h+=`<p>Send a friend this code to race your run:</p><input id="mycode" readonly value="${code}"><button data-act="copy">Copy challenge code</button>`}
   h+=`<button class="go" data-act="again">${ranked?(G.mode==="online"?"Next ranked match":"Next ranked dive"):"Play again"}</button>${ranked||G.mode==="online"?"":'<button data-act="change">Change difficulty</button>'}<button data-act="home">Home screen</button>`;
   $("#endbox").innerHTML=h;show("end");sfx.good(4);
@@ -700,7 +875,7 @@ function readCode(s){
   return parts.every(([qi,d])=>QS[qi]&&d<=1700)?{diff,qs:parts.map(p=>p[0]),depths:parts.map(p=>p[1])}:null;
 }
 // choosing a difficulty sits between picking who to play and the first question
-let pending=null;
+let pending=null,waitingFor=null;
 function chooseMode(mode,opt={}){
   $("#thememsg").textContent="";
   pending={mode,opt,back:cur};
@@ -741,7 +916,7 @@ function showRank(){
 function openRanked(){showRank();$("#rname").value=me.name;show("ranked")}
 function startRanked(){
   me.name=$("#rname").value.trim().slice(0,14)||"Diver";me.pending=true;saveMe();
-  start("ranked",{diff:"normal",qs:pickQs("normal",null,true)});   // ranked never uses letter rules
+  start("ranked",{diff:"normal",qs:pickQs("normal")}); 
 }
 function settle(total,rivals){
   const before=divOf(me.rp),old=me.rp;
@@ -782,7 +957,7 @@ const PEER=window.UP_PEER||{src:"https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/
 const inClaude=!!(window.claude&&window.claude.use);
 const claudeUse=name=>inClaude?window.claude.use(name).catch(()=>null):Promise.resolve(null);
 const claudeParts=inClaude?["room","db","user"].map(claudeUse):[];
-const PRE="unplumbed-v6-";
+const PRE="unplumbed-v7-";
 const NET=window.UP_NET||{src:"https://cdn.jsdelivr.net/npm/mqtt@5.18.0/dist/mqtt.min.js",brokers:["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"]};
 const newId=()=>Math.random().toString(36).slice(2,10).padEnd(8,"0");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -824,7 +999,7 @@ const loadPeer=()=>loadLib(PEER.src);
 async function relayRoute(url,room,me){
   await loadLib(NET.src);
   return new Promise((ok,no)=>{
-    const base="unplumbed/v6/"+room+"/",found=new Map();let state=null,up=false;
+    const base="unplumbed/v7/"+room+"/",found=new Map();let state=null,up=false;
     const c=window.mqtt.connect(url,{clientId:"up"+me+newId(),connectTimeout:8000,reconnectPeriod:2000,keepalive:20});
     const send=()=>{if(state&&c.connected)c.publish(base+me,JSON.stringify(state))};
     const route={set(v){state=v;send()},others:()=>[...found.values()],close(){if(c.connected)c.publish(base+me,"");c.end()}};
@@ -930,7 +1105,7 @@ async function connect(kind,code){
   if(!ranked)try{localStorage.setItem("unplumbed-name",$("#oname").value.trim())}catch(e){}
   netSay("Connecting…");netBusy(true);
   try{
-    const link=inClaude?await claudeLink(queue?"6:"+kind:"6:"+code,kind==="make")
+    const link=inClaude?await claudeLink(queue?"7:"+kind:"7:"+code,kind==="make")
       :await webLink(kind,code).catch(e=>{if(!queue)throw e;return quickPeer(alive,kind)});
     if(!alive())return link.close();
     N={link,kind,code,name,match:null,played:new Set(),seen:{},since:0,opened:performance.now(),auto:0,alive:{},hb:0,beat:0};
@@ -947,7 +1122,10 @@ async function connect(kind,code){
 // walking out of a ranked match costs the same as closing the page
 function forfeit(){if(G&&G.ranked&&me.pending){G.ranked=false;me.pending=false;me.rp=Math.max(0,me.rp-25);saveMe();showRank()}}
 function leaveNet(){forfeit();netTry++;clearInterval(netTimer);if(N){N.link.close();N=null}}
-const validGo=g=>g&&typeof g.id==="string"&&Array.isArray(g.ids)&&Array.isArray(g.qs)&&g.qs.length===5&&g.qs.every(i=>Number.isInteger(i)&&QS[i]);
+const validRecipe=r=>r&&typeof r.label==="string"&&r.label.length<40&&!BLOCK.test(r.label)&&(typeof r.q==="string"?/^haswbstatement:[A-Za-z0-9=|]{1,300}$/.test(r.q):typeof r.term==="string"&&/^[a-z0-9 ]{2,30}$/.test(r.term)&&!BLOCK.test(r.term));
+const validGo=g=>g&&typeof g.id==="string"&&Array.isArray(g.ids)&&(g.gen
+  ?!inClaude&&validRecipe(g.gen)&&Array.isArray(g.picks)&&g.picks.length===5&&g.picks.every(r=>typeof r==="string"&&r.length<30)
+  :Array.isArray(g.qs)&&g.qs.length===5&&g.qs.every(i=>Number.isInteger(i)&&i>=0&&i<BUILTIN));
 
 function netTick(){
   if(!N)return;
@@ -972,8 +1150,9 @@ function netTick(){
   }
 }
 function lobbyTick(ps){
+  if(N.building==="join")return;
   const start=ps.find(p=>validGo(p.s.go)&&p.s.go.ids.includes(N.link.id)&&!N.played.has(p.s.go.id));
-  if(start)return beginOnline(start.s.go,ps);
+  if(start)return start.s.go.gen?beginMade(start.s.go):beginOnline(start.s.go,ps);
   if(cur!=="lobby")return;
   const ranked=N.kind==="ranked",quick=N.kind==="quick"||ranked,relay=inClaude||N.link.relay,age=performance.now()-N.opened;
   // in a queue, skip anyone who has gone quiet so a closed tab can't hold up the match
@@ -996,16 +1175,28 @@ function lobbyTick(ps){
     :quick?(waiting.length>=2?"Match found. Starting…":lonely?(ranked?"Nobody else is waiting right now. Stay here, or go back and dive solo.":"Nobody else is waiting right now. Stay here, or play a bot."):"Waiting for another player…")
     :N.link.host?(waiting.length<2?"Send your friend this code.":"Ready when you are.")
     :"You're in. Waiting for the host to start.";
+  if(N.stuck)$("#lmsg").textContent=N.stuck;
   if(quick&&boss&&waiting.length>=2){N.since=N.since||performance.now();if(performance.now()-N.since>3500)hostStart(waiting)}
   else N.since=0;
 }
-function hostStart(waiting){
+function hostStart(waiting,cats,gen){
   N.since=0;
-  const qs=N.kind==="ranked"?pickQs("normal",null,true):pickQs("normal",$("#ltheme").classList.contains("hide")?null:themeCats($("#ltheme").value));
-  N.link.set({go:{id:N.link.id.slice(-8)+Date.now().toString(36),qs,ids:waiting.slice(0,4).map(p=>p.id)}});
+  const qs=N.kind==="ranked"?pickQs("normal"):pickQs("normal",cats);
+  const go={id:N.link.id.slice(-8)+Date.now().toString(36),ids:waiting.slice(0,4).map(p=>p.id)};
+  // made-up topics have no shared numbering, so send the recipe and which questions were picked
+  if(gen)Object.assign(go,{gen,picks:qs.map(i=>QS[i].rule||"")});else go.qs=qs;
+  N.link.set({go});
+}
+function beginMade(go){
+  const net=N;net.building="join";net.played.add(go.id);$("#lmsg").textContent="Getting the questions…";
+  fromRecipe(go.gen).then(t=>{
+    if(N!==net)return;net.building=false;
+    const base=t.cats[0];
+    beginOnline({...go,qs:go.picks.map(r=>{const i=r?QS.findIndex(x=>x.cat===base&&x.rule===r):-1;return i<0?base:i})},net.link.peers());
+  }).catch(()=>{if(N!==net)return;net.building=false;net.stuck="Couldn't load this theme's questions. Check your internet, then ask the host to start again."});
 }
 function beginOnline(go,ps){
-  N.match=go;N.played.add(go.id);N.seen={};N.mine=[];
+  N.match=go;N.stuck="";N.played.add(go.id);N.seen={};N.mine=[];
   N.link.set({w:0,m:go.id,ans:[]});
   const rivals=go.ids.filter(id=>id!==N.link.id).slice(0,3).map((id,i)=>player(cleanName(ps.find(p=>p.id===id)?.s.nm),i+1,{id,remote:true}));
   G={mode:"online",ranked:N.kind==="ranked",diff:"normal",players:[player("You",0),...rivals],qs:go.qs,round:0,turn:0,answers:[]};
@@ -1020,13 +1211,13 @@ function resolveOnline(here){
   const list=QS[G.qs[G.round]].list;
   scoreRound(G.players.map(p=>{
     const name=p.remote?N.seen[p.id]?.[G.round]:N.mine[G.round];
-    const found=name&&list.find(i=>i.name===name),it=found?graded(found):null;   // checked against our own chart
+    const found=name&&find(G.qs[G.round],name),it=found?graded(found):null;   // checked against our own chart
     return{p,it,tier:it?it.tier:0,m:it?metres(it):0,left:p.remote&&name===undefined&&!here(p.id)};
   }));
 }
 function rematch(){
   if(!N)return openOnline();
-  N.match=null;N.since=0;N.opened=performance.now();
+  N.match=null;N.stuck="";N.since=0;N.opened=performance.now();
   N.link.set({w:1,go:"",m:"",ans:[]});show("lobby");netTick();
 }
 const newCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join("");
@@ -1243,18 +1434,24 @@ function frame(now){
 
 /* ---------- wiring ---------- */
 $("#app").addEventListener("scroll",e=>{e.currentTarget.scrollLeft=0;e.currentTarget.scrollTop=0});
-$("#splash").addEventListener("click",e=>{e.stopPropagation();audio()});
+$("#splash").addEventListener("click",e=>{e.stopPropagation();audio()});   // the intro always plays through
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");
   if(!b){if(dive&&!dive.done)dive.t0=performance.now()-dive.dur;return}
   audio();const d=b.dataset;
   if(d.go){if(cur==="lobby"&&d.go==="botpick")leaveNet();return show(d.go)}
   if(d.bot)return chooseMode("bot",{level:+d.bot});
-  if(d.diff){if(cur!=="mode")return;
+  if(d.diff){if(cur!=="mode"||waitingFor===pending)return;
     const word=$("#theme").value.trim(),cats=themeCats(word),no=m=>{$("#thememsg").textContent=m;sfx.bad()};
-    if(cats&&!cats.length)return no("No “"+word+"” theme yet. Try "+THEMELIST+".");
-    if(cats&&!themedQs(d.diff,cats))return no("Not enough "+d.diff+" questions for that. Try Normal or a wider theme.");
-    $("#theme").blur();$("#thememsg").textContent="";start(pending.mode,{...pending.opt,diff:d.diff,cats});return}
+    const go=use=>{
+      if(use&&!themedQs(d.diff,use))return no("Not enough "+d.diff+" questions for that. Try Normal or a wider theme.");
+      $("#theme").blur();$("#thememsg").textContent="";start(pending.mode,{...pending.opt,diff:d.diff,cats:use});
+    };
+    if(!cats||cats.length)return go(cats);
+    const asked=waitingFor=pending,here=()=>pending===asked&&cur==="mode";
+    $("#theme").blur();$("#thememsg").textContent=making(word);
+    makeTheme(word).then(t=>{if(here())go(t.cats)},e=>{if(here())no(themeProblem(word,e))}).finally(()=>{if(waitingFor===asked)waitingFor=null});
+    return}
   switch(d.act){
     case"solo":chooseMode("solo");break;
     case"pass":chooseMode("pass");break;
@@ -1264,7 +1461,7 @@ document.addEventListener("click",e=>{
     case"board":openBoard();break;
     case"modeback":show(pending.back);break;
     case"change":chooseMode(G.mode==="code"?"solo":G.mode,{level:G.level});break;
-    case"hint":{if(locked)break;const all=QS[G.qs[G.round]].list,rare=all.filter(i=>i.tier>=4),pool=rare.length?rare:all.filter(i=>i.tier>0),h=pool[Math.random()*pool.length|0];
+    case"hint":{if(locked)break;const used=saidBefore(humans()[G.turn]),all=QS[G.qs[G.round]].list.filter(i=>!used.has(i.name)),rare=all.filter(i=>i.tier>=4),pool=rare.length?rare:all.filter(i=>i.tier>0),h=pool[Math.random()*pool.length|0];
       $("#msg").textContent="Try one starting with “"+h.name[0]+"”, "+h.name.replace(/[^a-z]/gi,"").length+" letters.";$("#ans").focus({preventScroll:true});break}
     case"code":{const c=readCode($("#code").value);if(c){$("#codemsg").textContent="";start("code",c)}else $("#codemsg").textContent="That code doesn't look right. It starts with UP.";break}
     case"ready":if(cur==="hand")ask();break;
@@ -1274,9 +1471,14 @@ document.addEventListener("click",e=>{
     case"quick":connect("quick");break;
     case"make":connect("make",newCode());break;
     case"join":{const c=$("#jcode").value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))connect("join",c);else netSay("Room codes are 4 letters.");break}
-    case"lstart":{if(!N||!N.link.host||N.match)break;const word=$("#ltheme").value.trim(),cats=themeCats(word);
-      if(cats&&!cats.length){$("#lthememsg").textContent="No “"+word+"” theme yet. Try "+THEMELIST+".";break}
-      $("#lthememsg").textContent="";hostStart(N.link.peers().filter(p=>p.s.w));break}
+    case"lstart":{if(!N||!N.link.host||N.match||N.building)break;const word=$("#ltheme").value.trim(),cats=themeCats(word),note=m=>$("#lthememsg").textContent=m;
+      const seated=()=>N.link.peers().filter(p=>p.s.w);
+      if(!cats||cats.length){note("");hostStart(seated(),cats);break}
+      if(inClaude){note("New themes aren't available in rooms inside Claude. Try "+THEMELIST+", or play on the website.");break}
+      const net=N;net.building=true;note(making(word));
+      makeTheme(word).then(t=>{if(N!==net)return;net.building=false;if(cur==="lobby"&&!net.match&&seated().length>1){note("");hostStart(seated(),t.cats,t.gen)}else note("")},
+        e=>{if(N!==net)return;net.building=false;note(themeProblem(word,e));sfx.bad()});
+      break}
     case"again":if(G.mode==="online")rematch();else if(G.mode==="ranked")startRanked();else start(G.mode==="code"?"solo":G.mode,{level:G.level,diff:G.diff,cats:G.cats});break;
     case"home":leaveNet();dive=null;show("home");G=null;break;
     case"copy":{const f=$("#mycode"),done=()=>b.textContent="Copied!",fail=()=>{f.select();b.textContent="Press and hold the code to copy"};
@@ -1289,7 +1491,7 @@ $("#form").addEventListener("submit",e=>{e.preventDefault();submit()});
 $("#form button").addEventListener("pointerdown",e=>e.preventDefault());
 window.addEventListener("resize",fit);
 if(window.visualViewport)visualViewport.addEventListener("resize",fit);
-fit();showRank();$("#count-q").textContent=QS.length.toLocaleString()+" questions";requestAnimationFrame(frame);
+fit();showRank();$("#count-q").textContent=QS.length+" topics, or type any theme";requestAnimationFrame(frame);
 </script>
 </body>
 </html>

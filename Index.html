@@ -457,6 +457,58 @@ for(const q of QS){
   q.list=q.list.concat(add.map((alts,j)=>({name:alts[0],tier:5+Math.floor(j*3/add.length),alts,keys:alts.map(norm)})));
 }
 const COLORQ=QS.findIndex(q=>q.text==="Name a color");
+/* ---------- theme parks and roller coasters ---------- */
+// groups run common → one in a trillion
+const chart=groups=>groups.flatMap((g,t)=>g.split(";").map(e=>{const alts=e.split("~");return{name:alts[0],tier:t+1,alts,keys:alts.map(norm)}}));
+const COASTERS=chart([
+"Millennium Force;Kingda Ka;Space Mountain;Big Thunder Mountain Railroad~Big Thunder~Big Thunder Mountain;Top Thrill Dragster;Steel Vengeance;Fury 325;The Incredible Hulk Coaster~Hulk~Incredible Hulk;VelociCoaster~Jurassic World VelociCoaster~Velocicoaster;Expedition Everest~Everest;Seven Dwarfs Mine Train~Seven Dwarfs",
+"Raptor;Maverick;Top Thrill 2;El Toro;Diamondback;The Beast;X2;Twisted Colossus;Formula Rossa;Steel Curtain;Phantom's Revenge~Phantom Revenge;Skyrush;Candymonium;Iron Gwazi;SheiKra;Superman The Ride~Superman~Superman Ride of Steel;Batman The Ride~Batman;Goliath;Magnum XL-200~Magnum~Magnum XL;Slinky Dog Dash~Slinky Dog;Hagrid's Magical Creatures Motorbike Adventure~Hagrid's~Hagrid;Rock n Roller Coaster;TRON Lightcycle Run~Tron;Matterhorn Bobsleds~Matterhorn;Incredicoaster",
+"GateKeeper;Valravn;Rougarou;Gemini;Blue Streak;Thunderbolt;Jack Rabbit;Racer~The Racer;Sky Rocket;Exterminator~The Exterminator;Great Bear;Storm Runner;Comet;Lightning Racer;SooperDooperLooper~Super Duper Looper;Fahrenheit;Steel Force;Talon;Nitro;Raging Bull;Mako;Kraken;Manta;Montu;Kumba;Cheetah Hunt;Apollo's Chariot;Griffon;Alpengeist;Banshee;Orion;Mystic Timbers;Leviathan;Behemoth;Yukon Striker;GhostRider;Xcelerator;Silver Bullet;Tatsu;Full Throttle;Viper;Revenge of the Mummy~Mummy;Harry Potter and the Escape from Gringotts~Gringotts;Guardians of the Galaxy Cosmic Rewind~Cosmic Rewind;Cyclone~Coney Island Cyclone;The Voyage~Voyage;Lightning Rod;Steel Dragon 2000~Steel Dragon;Dodonpa~Do Dodonpa;Eejanaika;Fujiyama;Takabisha;The Big One~Big One;Nemesis;Oblivion;The Smiler~Smiler;Shambhala;Red Force",
+"Wildcat's Revenge;Wildcat;Laff Trakk;Jolly Rancher Remix;Trailblazer;Sidewinder;Wild Mouse;Phoenix;Twister;Impulse;Flying Turns;Black Diamond;Ravine Flyer II~Ravine Flyer;Hydra the Revenge~Hydra;Possessed;Thunderhawk;Iron Menace;Medusa;Joker~The Joker;Green Lantern;Jersey Devil Coaster~Jersey Devil;Riddler's Revenge~Riddler;Apocalypse;Scream;Wonder Woman Flight of Courage;West Coast Racers;Revolution;Ninja;Maxx Force;X Flight;American Eagle;Whizzer;Demon;New Texas Giant~Texas Giant;Titan;Mr Freeze;Iron Rattler;Twisted Timbers;Intimidator 305~Pantherian;Intimidator~Thunder Striker;Copperhead Strike;Afterburn;Dominator;Verbolten;Pantheon;InvadR;Tempesto;Loch Ness Monster;Ice Breaker;Pipeline;Hang Time~HangTime;Jaguar;Montezooma's Revenge;Thunderhead;Mystery Mine;Wild Eagle;Tennessee Tornado;Outlaw Run;Time Traveler;Boulder Dash;Giant Dipper;Stardust Racers;Mine Cart Madness;Flight of the Hippogriff;Hollywood Rip Ride Rockit~Rip Ride Rockit;Flying Dinosaur~The Flying Dinosaur;Stealth;Wicker Man;Taron;Blue Fire;Silver Star;Wodan;Zadra;Hyperion;Helix;Untamed;Falcon's Flight;Tower of Terror II;DC Rivals HyperCoaster~DC Rivals",
+"Gold Striker;Patriot;Flight Deck;Grizzly;Racer 75;Volcano The Blast Coaster~Volcano;Flight of Fear;Backlot Stunt Coaster;Adventure Express;Invertigo;The Bat~Bat;Vortex;Firehawk;Son of Beast;Mantis;Mean Streak;Wicked Twister;Corkscrew;Iron Dragon;Cedar Creek Mine Ride~Mine Ride;Siren's Curse;Steel Phantom;Kingdom Coaster;Merlin's Mayhem;Lost Coaster of Superstition Mountain;Great Nor'Easter;Big Bad Wolf;Python;Scorpion;Cobra's Curse;Tigris;AlpenFury;Skull Mountain;Runaway Mine Train;Superman Ultimate Flight;Goofy's Sky School;The Barnstormer~Barnstormer;Gadget's Go Coaster;Sierra Sidewinder;Pony Express;Gold Rusher;Canyon Blaster;Apocalypse the Last Stand;Road Runner Express;Dahlonega Mine Train;Great American Scream Machine~Scream Machine;Twisted Cyclone;Mindbender;Wicked Cyclone;Wild One;The Boss~Boss;Screamin Eagle;American Thunder;Judge Roy Scream;Shock Wave;Pandemonium;Superman Krypton Coaster~Krypton Coaster;Wonder Woman Golden Lasso Coaster;Dr Diabolical's Cliffhanger;Poltergeist;The Raven~Raven;The Legend~Legend;Thunderbird;Powder Keg;Wildfire;Balder;Expedition GeForce;Black Mamba;Baron 1898;Colossus;Megafobia",
+"Woodstock Express;Wilderness Run;Lil Phantom~Little Phantom;Kenny's Parkway;Cocoa Cruiser;Oscar's Wacky Taxi;Little Bill's Giggle Coaster;Snoopy's Soap Box Racers;Kickback;Ride of Steel;Roar;Joker's Jinx;Mind Eraser;Rolling Thunder;Great White;Hurler;Ricochet;Rampage;Cheetah;Predator;Kentucky Rumbler;Cornball Express;Hoosier Hurricane;Timber Terror;Tremors;The Howler~Howler;Zoomer;Rattler;Boomerang;Bizarro;Ozark Wildcat;Fire in the Hole;Big Dipper;Grand National;Wild Maus",
+"High Speed Thrill Coaster;Leap the Dips;Scenic Railway;Rutschebanen;Yankee Cannonball;Blue Flyer;Zippin Pippin;Jack Rabbit at Seabreeze;Wooden Warrior;Switchback;Tig'rr Coaster;Flying Aces;Ring Racer;Steel Lasso;Twister III;Olympia Looping;Tulireki;Junker;Lech Coaster;Ride to Happiness;Kondaa;Toutatis;Voltron Nevera~Voltron;Hakugei"
+]);
+const pickFrom=(chartList,names)=>names.split(";").map(n=>chartList.find(i=>i.keys.includes(norm(n)))).filter(Boolean);
+const THEMEPARKS=chart([
+"Disney World~Walt Disney World~Magic Kingdom;Disneyland;Universal Studios~Universal;Cedar Point;Six Flags;Kennywood;Hersheypark~Hershey Park;Epcot;SeaWorld~Sea World;Busch Gardens;Legoland",
+"Animal Kingdom;Hollywood Studios;Islands of Adventure;Epic Universe;Disney California Adventure~California Adventure;Kings Island;Kings Dominion;Carowinds;Knott's Berry Farm~Knotts;Dorney Park~Dorney;Dollywood;Six Flags Magic Mountain~Magic Mountain;Six Flags Great Adventure~Great Adventure;Canada's Wonderland;Knoebels",
+"Disneyland Paris;Tokyo Disneyland;Tokyo DisneySea~DisneySea;Universal Studios Japan;Six Flags Great America~Great America;Six Flags Over Texas;Six Flags Over Georgia;Six Flags Fiesta Texas;Six Flags New England;Six Flags America;Holiday World;Silver Dollar City;Sesame Place;Dutch Wonderland;Idlewild;Waldameer",
+"Hong Kong Disneyland;Shanghai Disneyland;Europa Park;Alton Towers;PortAventura;Efteling;Phantasialand;Ferrari World;Gardaland;Tivoli Gardens~Tivoli;Liseberg;Thorpe Park;Chessington;Blackpool Pleasure Beach~Pleasure Beach;Lake Compounce;Kentucky Kingdom;Adventureland;Worlds of Fun;Valleyfair;Michigan's Adventure;California's Great America;Six Flags St Louis;Six Flags Discovery Kingdom;Frontier City;Elitch Gardens",
+"Fun Spot;Luna Park;Coney Island;Santa Cruz Beach Boardwalk;Morey's Piers;Nickelodeon Universe;Adventuredome;Lagoon;Silverwood;Santa's Village;Story Land;Canobie Lake Park;Quassy;DelGrosso's~DelGrosso;Lakemont Park;Camden Park;Stricker's Grove;Bay Beach;Mt Olympus;Darien Lake;Seabreeze;Martin's Fantasy Island;Wild Adventures;Fun Spot America;Nagashima Spa Land;Fuji Q Highland;Everland;Lotte World;Ocean Park;Warner Bros World",
+"Gilroy Gardens;Enchanted Forest;Funtown Splashtown;Conneaut Lake Park;Indiana Beach;Arnolds Park;Santa's Workshop;Wonderland Park;Joyland;Western Playland;Energylandia;Walibi;Parc Asterix;Futuroscope;Legendia;Heide Park;Hansa Park;Mirabilandia;Parque Warner;Isla Magica;Liseberg Park;Linnanmaki;Sarkanniemi;Tusenfryd;Drievliet;Plopsaland;Bellewaerde",
+"Kennywood Park;Rye Playland~Playland;Geauga Lake;Astroworld;Opryland;Idora Park;West View Park;Rocky Point;Riverview Park;Euclid Beach;Whalom Park;Ghost Town in the Sky;Heritage USA;Action Park;Beech Bend;Pixieland;Joypolis;Dreamworld;Movie World;Gold Reef City;Beto Carrero World;Hopi Hari"
+]);
+const RIDES=chart([
+"Carousel~Merry Go Round;Ferris Wheel;Bumper Cars;Log Flume;Drop Tower;Tilt A Whirl;Haunted Mansion;Pirates of the Caribbean;Teacups~Mad Tea Party;Swings~Swing Ride",
+"It's a Small World;Splash Mountain;Tower of Terror;Scrambler;Pirate Ship;Haunted House;River Rapids;Dumbo;Jungle Cruise;Buzz Lightyear;Soarin;Toy Story Mania",
+"Peter Pan's Flight;Avatar Flight of Passage~Flight of Passage;Rise of the Resistance;Millennium Falcon Smugglers Run~Smugglers Run;Test Track;Spider Man;Tiana's Bayou Adventure;Kali River Rapids;Frozen Ever After;Remy's Ratatouille Adventure;Radiator Springs Racers",
+"Autopia;Tomorrowland Speedway;Monorail;Sky Ride~Skyride;Train Ride;Antique Cars;Go Karts;Himalaya;Musik Express;Paratrooper;Round Up;Gravitron;Zipper;Enterprise;Top Spin;Frisbee;Screaming Swing;Break Dance",
+"Noah's Ark;Pittsburg Plunge;Raging Rapids;Black Widow;Aero 360;Swing Shot;Pitt Fall;Turtle;Whip~The Whip;Kangaroo;Auto Race;Old Mill;Bayern Kurve;Wipeout;Cosmic Chaos;Volcano Bay;Skycoaster;maXair~Max Air;Power Tower;Windseeker;Troika",
+"Potato Patch Train;Paddle Boats;Phantom Swings;Ghostwood Estate;King Kong;Jaws;Back to the Future;Earthquake;Twister Ride;Kongfrontation;Horizons;Maelstrom;Mr Toad's Wild Ride;Alice in Wonderland;Snow White's Scary Adventures",
+"Cuddle Up;Tumble Bug;Rotor;Caterpillar;Fly O Plane;Loop O Plane;Rock O Plane;Octopus;Spider;Flying Scooters;Flying Coaster;Sky Diver;Ali Baba;Kamikaze;Matterhorn Ride;Roll O Plane"
+]);
+const WATERPARKS=chart([
+"Typhoon Lagoon;Blizzard Beach;Aquatica;Volcano Bay;Schlitterbahn;Great Wolf Lodge;Hurricane Harbor;Kalahari",
+"Noah's Ark;Splashin Safari;Soak City;Adventure Island;Water Country USA;Sandcastle~Sandcastle Waterpark;Wet n Wild;Raging Waters;Aquaventure",
+"Wild Wadi;Siam Park;Mountain Creek;Zoombezi Bay;Camelbeach;Typhoon Texas;Summit Waves;Wilderness;Mt Olympus;Water World;Roaring Springs",
+"Splash Zone;Pirates Cay;Boulder Beach;Wildwater Kingdom;White Water;Dollywood Splash Country~Splash Country;Big Surf;Water Country;Waterworld",
+"Tropical Islands;Sunway Lagoon;Beach Park;Caribbean Bay;Ocean Dome;Thermas dos Laranjais;Chimelong;Atlantis",
+"Splash Lagoon;CoCo Key;Sahara Sam's;Breakwater Beach;Island Waterpark;Seven Peaks;Splash Kingdom;Coconut Cove",
+"Castaway Cove;Funplex;Pelican Harbor;Otter Creek;Kentucky Splash;River Country;Geyser Falls"
+]);
+const RCQ=QS.length;QS.push({text:"Name a roller coaster",list:COASTERS,cat:RCQ});
+const coasterQ=(text,names)=>QS.push({text,list:pickFrom(COASTERS,names),cat:RCQ,sub:true});
+coasterQ("Name a roller coaster at Cedar Point","Millennium Force;Steel Vengeance;Top Thrill Dragster;Top Thrill 2;Maverick;Raptor;Magnum XL-200;GateKeeper;Valravn;Rougarou;Gemini;Blue Streak;Cedar Creek Mine Ride;Corkscrew;Iron Dragon;Siren's Curse;Wicked Twister;Mantis;Mean Streak;Woodstock Express;Wilderness Run");
+coasterQ("Name a roller coaster in Pennsylvania","Steel Curtain;Phantom's Revenge;Thunderbolt;Jack Rabbit;Racer;Sky Rocket;Exterminator;Lil Phantom;Steel Phantom;Skyrush;Candymonium;Storm Runner;Great Bear;Comet;Lightning Racer;SooperDooperLooper;Fahrenheit;Wildcat's Revenge;Wildcat;Laff Trakk;Jolly Rancher Remix;Trailblazer;Sidewinder;Wild Mouse;Cocoa Cruiser;Steel Force;Talon;Hydra the Revenge;Possessed;Thunderhawk;Iron Menace;Phoenix;Twister;Impulse;Flying Turns;Black Diamond;Ravine Flyer II;Kingdom Coaster;Merlin's Mayhem;Woodstock Express;Oscar's Wacky Taxi;Leap the Dips");
+coasterQ("Name a roller coaster at a Six Flags park","Kingda Ka;El Toro;Nitro;Medusa;Superman The Ride;Batman The Ride;Joker;Green Lantern;Jersey Devil Coaster;Skull Mountain;Runaway Mine Train;X2;Twisted Colossus;Tatsu;Goliath;Full Throttle;Viper;Riddler's Revenge;Apocalypse;Scream;Wonder Woman Flight of Courage;West Coast Racers;Revolution;Ninja;Gold Rusher;Canyon Blaster;Maxx Force;Raging Bull;X Flight;American Eagle;Whizzer;Demon;New Texas Giant;Titan;Mr Freeze;Shock Wave;Judge Roy Scream;Pandemonium;Iron Rattler;Superman Krypton Coaster;Wonder Woman Golden Lasso Coaster;Dr Diabolical's Cliffhanger;Poltergeist;Twisted Cyclone;Mindbender;Dahlonega Mine Train;Great American Scream Machine;Wicked Cyclone;Thunderbolt;Wild One;Screamin Eagle;The Boss;American Thunder;Road Runner Express");
+coasterQ("Name a wooden roller coaster","El Toro;The Beast;Thunderbolt;Jack Rabbit;Racer;Comet;Lightning Racer;Phoenix;Twister;Ravine Flyer II;Mystic Timbers;GhostRider;Lightning Rod;Thunderhead;The Voyage;The Raven;The Legend;Cyclone;Giant Dipper;Boulder Dash;Outlaw Run;Blue Streak;American Eagle;Viper;Judge Roy Scream;Screamin Eagle;Great American Scream Machine;The Boss;Wildcat;Thunderhawk;Grizzly;Wild One;InvadR;Wodan;Balder;Megafobia;Gold Striker;Leap the Dips;Kingdom Coaster;Zippin Pippin;American Thunder;Rampage;Cornball Express;Kentucky Rumbler");
+coasterQ("Name a roller coaster at a Disney or Universal park","Space Mountain;Big Thunder Mountain Railroad;Seven Dwarfs Mine Train;Expedition Everest;Slinky Dog Dash;TRON Lightcycle Run;Guardians of the Galaxy Cosmic Rewind;Incredicoaster;Matterhorn Bobsleds;Goofy's Sky School;The Barnstormer;Gadget's Go Coaster;Rock n Roller Coaster;VelociCoaster;Hagrid's Magical Creatures Motorbike Adventure;The Incredible Hulk Coaster;Revenge of the Mummy;Hollywood Rip Ride Rockit;Flight of the Hippogriff;Stardust Racers;Mine Cart Madness;Flying Dinosaur;Harry Potter and the Escape from Gringotts");
+const TPQ=QS.length;QS.push({text:"Name a theme park",list:THEMEPARKS,cat:TPQ});
+const RIDEQ=QS.length;QS.push({text:"Name a theme park ride that isn't a coaster",list:RIDES,cat:RIDEQ});
+const WATERQ=QS.length;QS.push({text:"Name a water park",list:WATERPARKS,cat:WATERQ});
+const CHAINQ=QS.findIndex(q=>q.text==="Name a theme park chain");
+const PARKDAY=[RCQ,TPQ,RIDEQ,WATERQ,CHAINQ];
 const BUILTIN=QS.length;   // anything past this was made up during play
 const EVERY=new Set(QS.flatMap(x=>x.list.flatMap(i=>i.keys)));
 
@@ -508,6 +560,7 @@ const rules=()=>DIFF[G.diff];
 const MUSIC=[13,14,15,16,17],PLACES=[0,1,3,4,5,6,7,8,9,10,11];
 /* ---------- themes: type a word, get questions about it ---------- */
 const THEMES={
+  coaster:[RCQ],kennywood:[RCQ],themepark:PARKDAY,park:PARKDAY,amusement:PARKDAY,ride:[RIDEQ,RCQ,TPQ],waterpark:PARKDAY,
   sport:[18,45,78,79,80,81,82,83,84,85],football:[78,84],nfl:[78,84],soccer:[82],basketball:[79],nba:[79],baseball:[80],mlb:[80],hockey:[81],nhl:[81],workout:[85],gym:[85],
   music:[13,14,15,16,17],song:[13,14,15,16,17],food:[20,21,23,24,36,37,38,39,40,41,60,63,68,77],animal:[19,29,30,31,32,33,34],
   place:[0,1,3,4,5,6,7,8,9,10,11],geography:[0,1,3,4,5,6,7,8,9,10,11],country:[0,3,4,5,8,9,10,11],
@@ -515,12 +568,13 @@ const THEMES={
   tech:[66,67,69,75],gaming:[46,67],game:[46,67],movie:[71,75],tv:[71,75],holiday:[72],school:[53,54,55,58],house:[50,51,49],home:[50,51,49],
   fashion:[48,70],clothes:[48,70],car:[22,52],myth:[25,35],toy:[46,73,76],travel:[62,65,74]
 };
-const THEMELIST="sports, football, music, food, animals, places, science, space, nature, brands, movies, games, school, fashion, cars or travel";
+const THEMELIST="theme parks, sports, football, music, food, animals, places, science, space, nature, brands, movies, games, school, fashion, cars or travel";
 // null means no theme (a mix); an empty list means nothing matched
 const FILLER=/^(questions?|theme|stuff|things?|ones?|about|please|the|a|an|and|of|name|type|kind|style|in|my|some|list|famous|popular|different|random|cool|best)$/;
 const plainWords=text=>String(text).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(" ").filter(Boolean);
 function themeCats(text){
-  const words=plainWords(text).filter(w=>!FILLER.test(w));
+  const words=plainWords(text).join(" ").replace(/\b(theme|amusement) ?parks?\b/g,"themepark").replace(/\bwater ?parks?\b/g,"waterpark")
+    .replace(/\broller ?coasters?\b/g,"coaster").split(" ").filter(w=>w&&!FILLER.test(w));
   if(!words.length)return null;
   const forms=w=>[w,w.replace(/ies$/,"y"),w.replace(/es$/,""),w.replace(/s$/,"")];
   const found=new Set();
@@ -537,7 +591,8 @@ function themeCats(text){
 function themedQs(diff,cats){
   const lists=shuffle([...cats]).map(c=>{
     const all=[...QS.keys()].filter(i=>QS[i].cat===c&&(diff==="hard"?deep(i):QS[i].list.length>=5));
-    return[...all.filter(i=>!QS[i].rule),...shuffle(all.filter(i=>QS[i].rule))];
+    const base=i=>!QS[i].rule&&!QS[i].sub;
+    return[...all.filter(base),...shuffle(all.filter(i=>!base(i)))];
   });
   const pool=[];
   for(let n=0;lists.some(l=>n<l.length);n++)for(const l of lists)if(n<l.length)pool.push(l[n]);
@@ -545,7 +600,7 @@ function themedQs(diff,cats){
 }
 function pickQs(diff,theme){
   if(theme&&theme.length){const themed=themedQs(diff,theme);if(themed)return themed}
-  const byCat={};DIFF[diff].qs.forEach(i=>byCat[QS[i].cat]=i);
+  const byCat={};DIFF[diff].qs.forEach(i=>{if(!QS[i].rule&&!QS[i].sub)byCat[QS[i].cat]=i});
   const cats=shuffle(Object.keys(byCat).map(Number)),take=(f,n)=>cats.filter(f).slice(0,n);
   const chosen=[...take(c=>MUSIC.includes(c),1),...take(c=>PLACES.includes(c),Math.random()<.5?1:0)];
   chosen.push(...take(c=>!MUSIC.includes(c)&&!PLACES.includes(c),5-chosen.length));
@@ -631,15 +686,15 @@ async function listIds(ids){
 }
 async function listFacets(q){
   let base=q;while(base.length>230)base=base.slice(0,base.lastIndexOf("|"));   // the search box has a length limit
-  const found=await Promise.all(COUNTRIES.map(async([id,name])=>({name,ids:await hits(base+" haswbstatement:P17="+id+"|P495="+id+"|P27="+id).catch(()=>[])})));
-  const parts=await Promise.all(found.filter(f=>f.ids.length>=15).slice(0,4).map(async f=>({rule:"from "+f.name,pairs:await listIds(f.ids).catch(()=>[])})));
+  const found=await Promise.all(COUNTRIES.map(async([id,name])=>({id,name,ids:await hits(base+" haswbstatement:P17="+id+"|P495="+id+"|P27="+id).catch(()=>[])})));
+  const parts=await Promise.all(found.filter(f=>f.ids.length>=15).slice(0,4).map(async f=>({rule:"from "+f.name,country:f.id,pairs:await listIds(f.ids).catch(()=>[])})));
   return parts.filter(f=>f.pairs.length>=15);
 }
 
-function addTopic(text,pairs,facets=[]){
+function addTopic(text,pairs,facets=[],look){
   const c=QS.length,chart=ps=>ps.map((p,r)=>({name:p[0],tier:rankTier(r,ps.length),alts:p,keys:p.map(norm)}));
-  QS.push({text,list:chart(pairs),cat:c});
-  facets.forEach(f=>QS.push({text:text+" ("+f.rule+")",base:text,rule:f.rule,cat:c,list:chart(f.pairs)}));
+  QS.push({text,list:chart(pairs),cat:c,look});
+  facets.forEach(f=>QS.push({text:text+" "+f.rule,rule:f.rule,cat:c,list:chart(f.pairs),look:look&&{...look,country:f.country}}));
   QS.slice(c).forEach(x=>x.list.forEach(i=>i.keys.forEach(k=>EVERY.add(k))));
   return c;
 }
@@ -654,7 +709,8 @@ function remember(key,build){
 const fromRecipe=r=>remember("web:"+(r.q||r.term),async()=>{
   const[list,facets]=await Promise.all(r.q?[listKind(r.q),listFacets(r.q)]:[listCategory(r.term),[]]);
   if(list.length<15)throw why("few");
-  return{cats:[addTopic(aName(r.label),list,facets)],gen:r};
+  const look={word:r.label.toLowerCase(),classes:(r.q||"").match(/Q\d+/g)||[]};
+  return{cats:[addTopic(aName(r.label),list,facets,look)],gen:r};
 });
 async function fromWikipedia(term){
   const kind=await findKind(term);
@@ -691,6 +747,26 @@ function makeTheme(word){
   if(BLOCK.test(term))return Promise.reject(why("blocked"));
   if(term.length<2||term.length>30)return Promise.reject(why("few"));
   return inClaude?remember("claude:"+term,()=>fromClaude(term)):fromWikipedia(term);
+}
+// a right answer too obscure to be on the chart: look it up
+async function lookUp(look,raw){
+  const text=String(raw).slice(0,60).trim();if(text.length<3||BLOCK.test(text))return null;
+  const k=norm(text),near=v=>{const n=norm(v||"");return n===k||(k.length>5&&lev(k,n)<=1)};
+  const found=await getJSON(WD+"action=wbsearchentities&language=en&limit=10&search="+encodeURIComponent(text));
+  const ids=(found.search||[]).filter(x=>near(x.label)||near(x.match&&x.match.text)).map(x=>x.id);
+  if(!ids.length)return null;
+  const all=(await getJSON(WD+"action=wbgetentities&props=labels|aliases|descriptions|claims&languages=en&ids="+ids.join("|"))).entities||{};
+  const word=new RegExp("\\b"+look.word.replace(/[^a-z0-9 ]/g,".")+"(e?s)?\\b");
+  for(const id of ids){
+    const e=all[id];if(!e)continue;
+    const vals=p=>((e.claims&&e.claims[p])||[]).map(c=>c.mainsnak.datavalue&&c.mainsnak.datavalue.value.id);
+    const about=(e.descriptions&&e.descriptions.en&&e.descriptions.en.value||"").toLowerCase();
+    const rightKind=word.test(about)||["P31","P279","P106"].some(p=>vals(p).some(v=>look.classes.includes(v)));
+    const rightPlace=!look.country||["P17","P495","P27"].some(p=>vals(p).includes(look.country));
+    const pair=rightKind&&rightPlace&&tidy([e])[0];
+    if(pair)return pair;
+  }
+  return null;
 }
 const themeProblem=(word,e)=>
   e.code==="blocked"?"That theme isn't allowed. Try another."
@@ -755,13 +831,14 @@ function nextTurn(){
   else ask();
 }
 function ask(){
+  checking=false;
   const p=humans()[G.turn];
   $("#rnd").textContent=rules().name+" · "+(G.round+1)+" of "+G.qs.length;
   $("#hint").classList.toggle("hide",G.diff!=="easy");
   $("#who").textContent=G.mode==="pass"?p.name:"";
   $("#depth").textContent=p.total.toLocaleString()+" m";
   const pr=$("#prompt"),qq=QS[G.qs[G.round]];pr.textContent=qq.base||qq.text;
-  const again=G.qs.indexOf(G.qs[G.round])<G.round,extra=[qq.rule,again&&"a different one this time"].filter(Boolean).join(", ");
+  const again=G.qs.indexOf(G.qs[G.round])<G.round,extra=[again&&"a different one this time"].filter(Boolean).join(", ");
   if(extra){const tagline=document.createElement("small");tagline.textContent=extra;pr.appendChild(tagline)}pr.style.animation="none";void pr.offsetWidth;pr.style.animation="";
   $("#ans").value="";$("#msg").textContent="";
   show("ask");locked=false;lastSec=26;deadline=performance.now()+rules().time*1000;
@@ -785,10 +862,25 @@ function reject(text){
 }
 // answers this player has already used on this topic in this game
 const saidBefore=p=>new Set(p.log.filter((l,r)=>l.name&&QS[G.qs[r]].cat===QS[G.qs[G.round]].cat).map(l=>l.name));
+const extraAnswer=(qi,name,alts)=>{const item={name,tier:6,alts,keys:alts.map(norm)};QS[qi].list.push(item);return item};
+let checking=false;
 function submit(){
-  if(locked)return;
+  if(locked||checking)return;
   const raw=$("#ans").value.trim();if(!raw)return reject("Type something first.");
-  const found=find(G.qs[G.round],raw),it=found&&graded(found);
+  const qi=G.qs[G.round],found=find(qi,raw);
+  if(found||!QS[qi].look)return take(found,raw);
+  // not on the chart: check it, with the clock stopped
+  const game=G,round=G.round,turn=G.turn,left=deadline-performance.now();
+  checking=true;clearInterval(timer);$("#msg").textContent="Checking “"+raw+"”…";
+  lookUp(QS[qi].look,raw).catch(()=>null).then(pair=>{
+    checking=false;
+    if(G!==game||G.round!==round||G.turn!==turn||locked)return;
+    deadline=performance.now()+left;timer=setInterval(tick,100);
+    take(pair&&extraAnswer(qi,pair[0],[...pair,raw]),raw);
+  });
+}
+function take(found,raw){
+  const it=found&&graded(found);
   if(!it){const q=QS[G.qs[G.round]];return reject(q.rule&&find(q.cat,raw)?"“"+raw+"” isn't "+q.rule+" on the chart. Try again!":"“"+raw+"” isn't on the chart for this one. Try again!")}
   if(saidBefore(humans()[G.turn]).has(it.name))return reject("You already said "+it.name+". Name a different one!");
   const note=fixNote(raw,it);
@@ -957,7 +1049,7 @@ const PEER=window.UP_PEER||{src:"https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/
 const inClaude=!!(window.claude&&window.claude.use);
 const claudeUse=name=>inClaude?window.claude.use(name).catch(()=>null):Promise.resolve(null);
 const claudeParts=inClaude?["room","db","user"].map(claudeUse):[];
-const PRE="unplumbed-v7-";
+const PRE="unplumbed-v8-";
 const NET=window.UP_NET||{src:"https://cdn.jsdelivr.net/npm/mqtt@5.18.0/dist/mqtt.min.js",brokers:["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"]};
 const newId=()=>Math.random().toString(36).slice(2,10).padEnd(8,"0");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -999,7 +1091,7 @@ const loadPeer=()=>loadLib(PEER.src);
 async function relayRoute(url,room,me){
   await loadLib(NET.src);
   return new Promise((ok,no)=>{
-    const base="unplumbed/v7/"+room+"/",found=new Map();let state=null,up=false;
+    const base="unplumbed/v8/"+room+"/",found=new Map();let state=null,up=false;
     const c=window.mqtt.connect(url,{clientId:"up"+me+newId(),connectTimeout:8000,reconnectPeriod:2000,keepalive:20});
     const send=()=>{if(state&&c.connected)c.publish(base+me,JSON.stringify(state))};
     const route={set(v){state=v;send()},others:()=>[...found.values()],close(){if(c.connected)c.publish(base+me,"");c.end()}};
@@ -1105,7 +1197,7 @@ async function connect(kind,code){
   if(!ranked)try{localStorage.setItem("unplumbed-name",$("#oname").value.trim())}catch(e){}
   netSay("Connecting…");netBusy(true);
   try{
-    const link=inClaude?await claudeLink(queue?"7:"+kind:"7:"+code,kind==="make")
+    const link=inClaude?await claudeLink(queue?"8:"+kind:"8:"+code,kind==="make")
       :await webLink(kind,code).catch(e=>{if(!queue)throw e;return quickPeer(alive,kind)});
     if(!alive())return link.close();
     N={link,kind,code,name,match:null,played:new Set(),seen:{},since:0,opened:performance.now(),auto:0,alive:{},hb:0,beat:0};
@@ -1211,7 +1303,9 @@ function resolveOnline(here){
   const list=QS[G.qs[G.round]].list;
   scoreRound(G.players.map(p=>{
     const name=p.remote?N.seen[p.id]?.[G.round]:N.mine[G.round];
-    const found=name&&find(G.qs[G.round],name),it=found?graded(found):null;   // checked against our own chart
+    const qi=G.qs[G.round];let found=name&&find(qi,name);
+    if(!found&&name&&p.remote&&QS[qi].look)found=extraAnswer(qi,name.slice(0,60),[name.slice(0,60)]);   // their game looked it up
+    const it=found?graded(found):null;   // checked against our own chart
     return{p,it,tier:it?it.tier:0,m:it?metres(it):0,left:p.remote&&name===undefined&&!here(p.id)};
   }));
 }

@@ -27,6 +27,9 @@ button.quiet{background:none;border:0;color:var(--dim);font-size:15px;padding:8p
 .card{background:var(--glass);border:1.5px solid rgba(160,230,255,.22);border-radius:22px;padding:16px;backdrop-filter:blur(10px)}
 input{font:inherit;font-size:20px;width:100%;padding:14px 16px;border-radius:16px;border:2px solid rgba(160,230,255,.35);background:rgba(0,16,32,.75);color:var(--ink);outline:none;user-select:text}
 input:focus{border-color:var(--mint)}
+textarea{font:inherit;font-size:18px;width:100%;padding:14px 16px;border-radius:16px;border:2px solid rgba(160,230,255,.35);background:rgba(0,16,32,.75);color:var(--ink);outline:none;resize:none;user-select:text}
+textarea:focus{border-color:var(--mint)}
+#bugform{display:flex;flex-direction:column;gap:12px;width:100%}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .hud{display:flex;justify-content:space-between;font-weight:800;color:var(--dim);font-size:14px}
 #mute{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:5;font-size:13px;padding:7px 11px;border-radius:30px}
@@ -132,6 +135,7 @@ input:focus{box-shadow:0 0 0 4px rgba(110,242,196,.22),0 0 24px rgba(110,242,196
   <button data-go="botpick">Play against a bot<small>Race it to the bottom</small></button>
   <button data-go="friends">Same phone<small>Pass it around, or send a challenge code</small></button>
   <div class="row"><button class="quiet" data-act="board">Leaderboard</button><button class="quiet" data-go="how">How to play</button></div>
+  <button data-go="bug">Is there a bug?<small>Report it</small></button>
   <p style="font-size:13px"><b>Made by Colton Little</b><br>Inspired by Krillion. Not the official game.</p>
 </div></section>
 
@@ -213,6 +217,24 @@ input:focus{box-shadow:0 0 0 4px rgba(110,242,196,.22),0 0 24px rgba(110,242,196
   <input id="code" placeholder="Paste a challenge code" autocapitalize="characters" autocomplete="off">
   <button data-act="code">Race this code</button>
   <p id="codemsg" style="color:var(--coral)"></p>
+  <button class="quiet" data-go="home">Back</button>
+</div></section>
+
+<section class="screen" id="bug"><div class="col">
+  <h2>Report a bug</h2>
+  <form id="bugform" name="bug-report" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="bug-report">
+    <input type="hidden" name="subject" value="Bug report for Diesel's Trillion">
+    <input type="hidden" name="last-question" id="bugq">
+    <input type="hidden" name="last-answer" id="buga">
+    <input type="hidden" name="device" id="bugd">
+    <p class="hide"><input name="bot-field" tabindex="-1" autocomplete="off"></p>
+    <textarea name="message" id="bugtext" rows="5" maxlength="600" placeholder="What went wrong?" aria-label="What went wrong?"></textarea>
+    <input name="name" maxlength="30" placeholder="Your first name (optional)" autocomplete="off">
+    <button class="go" type="submit" id="bugsend">Send report</button>
+  </form>
+  <p id="bugmsg" aria-live="polite" style="color:var(--sun)"></p>
+  <p style="font-size:13px">Your last question, the answer you typed and your device type are sent too.</p>
   <button class="quiet" data-go="home">Back</button>
 </div></section>
 
@@ -863,7 +885,7 @@ function reject(text){
 // answers this player has already used on this topic in this game
 const saidBefore=p=>new Set(p.log.filter((l,r)=>l.name&&QS[G.qs[r]].cat===QS[G.qs[G.round]].cat).map(l=>l.name));
 const extraAnswer=(qi,name,alts)=>{const item={name,tier:6,alts,keys:alts.map(norm)};QS[qi].list.push(item);return item};
-let checking=false;
+let checking=false,lastSeen={q:"",a:""};
 function submit(){
   if(locked||checking)return;
   const raw=$("#ans").value.trim();if(!raw)return reject("Type something first.");
@@ -880,6 +902,7 @@ function submit(){
   });
 }
 function take(found,raw){
+  lastSeen={q:QS[G.qs[G.round]].text,a:raw};
   const it=found&&graded(found);
   if(!it){const q=QS[G.qs[G.round]];return reject(q.rule&&find(q.cat,raw)?"“"+raw+"” isn't "+q.rule+" on the chart. Try again!":"“"+raw+"” isn't on the chart for this one. Try again!")}
   if(saidBefore(humans()[G.turn]).has(it.name))return reject("You already said "+it.name+". Name a different one!");
@@ -1579,6 +1602,18 @@ document.addEventListener("click",e=>{
       try{navigator.clipboard.writeText(f.value).then(done,fail)}catch(x){fail()}break}
     case"mute":muted=!muted;if(master)master.gain.value=muted?0:1;b.textContent=muted?"Sound off":"Sound on";break;
   }
+});
+$("#bugform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const note=m=>$("#bugmsg").textContent=m,f=e.target,b=$("#bugsend");
+  if(!$("#bugtext").value.trim())return note("Type what went wrong first.");
+  if(inClaude)return note("Reports only send from the website: krillionrgs.netlify.app");
+  $("#bugq").value=lastSeen.q;$("#buga").value=lastSeen.a;$("#bugd").value=navigator.userAgent+" "+innerWidth+"x"+innerHeight;
+  b.disabled=true;note("Sending…");
+  fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(new FormData(f)).toString()})
+    .then(r=>{if(!r.ok)throw new Error(r.status);$("#bugtext").value="";note("Sent. Thanks for the report!")})
+    .catch(()=>note("That didn't send. Check your internet and try again."))
+    .finally(()=>b.disabled=false);
 });
 $("#form").addEventListener("submit",e=>{e.preventDefault();submit()});
 // keep the keyboard open when tapping Dive
